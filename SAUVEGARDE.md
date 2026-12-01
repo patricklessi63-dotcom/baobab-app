@@ -94,3 +94,17 @@ sur le projet réel ou, plus prudent, sur un **nouveau** projet dont on remplace
 - Les fichiers du Storage sont à copier à la main (§4).
 - Cette procédure n'a **pas été exécutée par l'assistant** (aucun accès à la base ni à la chaîne de connexion) : le contenu des commandes
   est à valider par un premier essai réel, dont le résultat sera à consigner ici.
+
+## 7. Première sauvegarde réelle — 1er décembre 2026
+
+Faite par l'assistant avec l'accord du propriétaire, **en lecture seule**, sans mot de passe de la base (le CLI Supabase connecté au
+compte du propriétaire, `npx supabase db query --linked`), car ni `pg_dump` ni Docker ne sont installés sur l'ordinateur.
+
+- Emplacement : `C:\Users\user\Sauvegardes-Baobab\2026-12-01\` (hors dépôt, hors OneDrive). **Non chiffrée** : contient des données
+  personnelles et les mots de passe hachés de `auth.users` ; à chiffrer ou à déplacer sur un support protégé.
+- `donnees.json` : contenu de 77 tables en JSON (schéma `public`, `auth.users`, `auth.identities`, `storage.buckets`, `storage.objects`),
+  7 798 lignes ; `manifeste-lignes.csv` : nombre de lignes par table ; `structure.json` : définitions des fonctions, policies,
+  déclencheurs, contraintes et tâches cron ; `SHA256SUMS`.
+- **Limites** : ce n'est pas un `pg_dump` (une restauration demande un script de réinsertion, non écrit) ; les **fichiers** du Storage
+  (photos, médias de messages : 60 objets) ne sont **pas** copiés ; **aucune restauration n'a été essayée**. Le critère O1 reste
+  **non rempli** : la procédure du §3 (avec `pg_dump`) puis l'essai du §5 restent à faire par le propriétaire.
