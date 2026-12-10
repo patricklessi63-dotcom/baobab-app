@@ -59,6 +59,9 @@ Ces actions ne peuvent pas être faites par une session : il faut une interventi
 
 ### 10 décembre 2026
 
+- **Fonction fantôme `delete-account` SUPPRIMÉE de la production** (accord du propriétaire, « OUI » à la question de suppression). Avant : aucun appel dans le code (seulement des commentaires), code téléchargé hors dépôt (`C:\Users\user\Sauvegardes-Baobab\fonction-delete-account\`). Après : `supabase functions list` ne la montre plus (7 fonctions). La suppression de compte passe désormais uniquement par le délai de 24 h et `process-scheduled-deletions`.
+- **État à J-5** : site Vercel 200 ; `baobab-app.ca` injoignable ; `src/config/contact.json` : adresse de support vide (nom de l’exploitant renseigné à 13 h 45 par une autre session) ; 7 comptes, aucun nouveau compte ni message depuis le 1er décembre ; 0 erreur client sur 7 jours.
+
 - **Contrôle de lancement à 5 jours** (coordination + `local_f49a575b…`, question du propriétaire). Verdict : **pas prêt** pour une ouverture publique le 15/12.
   Dépôt : 2982/2984 sous charge (2 retours arrière de `SocialShell.dom`, 5/5 rejoués seuls), lint 0 erreur, build OK, `npm audit --omit=dev` 0. La session pair
   a de son côté élargi le délai du test `PostsFeed.writeRecovery` (`088ae12`). Production, lecture seule : site 200 ; inscriptions ouvertes, confirmation de courriel exigée ;
