@@ -57,6 +57,17 @@ Ces actions ne peuvent pas être faites par une session : il faut une interventi
 
 ## Journal
 
+### 10 décembre 2026
+
+- **Contrôle de lancement à 5 jours** (coordination + `local_f49a575b…`, question du propriétaire). Verdict : **pas prêt** pour une ouverture publique le 15/12.
+  Dépôt : 2982/2984 sous charge (2 retours arrière de `SocialShell.dom`, 5/5 rejoués seuls), lint 0 erreur, build OK, `npm audit --omit=dev` 0. La session pair
+  a de son côté élargi le délai du test `PostsFeed.writeRecovery` (`088ae12`). Production, lecture seule : site 200 ; inscriptions ouvertes, confirmation de courriel exigée ;
+  7 comptes, aucun nouveau depuis le 1/12, dernier message le 5/11 ; 8 `trg_modtext_*`, 8 tâches cron, 0 échec SQL en 24 h, actualités récupérées à 18 h UTC ;
+  0 table publique sans RLS ; `delete-account` toujours en ligne. Bloquants : (1) envoi réel du courriel d’inscription non prouvé (SMTP invisible d’ici) ;
+  (2) essai à deux comptes réels jamais fait ; (3) `src/config/contact.json` vide ; (4) sauvegarde partielle (Storage non copié, restauration non essayée).
+  À régler aussi : la politique de confidentialité ne dit rien du filtre automatique de texte ni des sanctions (constaté dans `src/legalContent.jsx`) ni de la Loi 25 ;
+  protection des mots de passe divulgués désactivée ; `baobab-app.ca` sans adresse.
+
 ### 1er décembre 2026
 
 - **Contrôle général et bilan de lancement** (session d'audit du 1er nov., accord du propriétaire pour la lecture de la production). Dépôt : suite complète 2985/2985 (362 fichiers), build OK, lint 0 erreur (65 avertissements). Production, **lecture seule** : bilan §4 de `LANCEMENT.md` = 92 « oui » sur 100 ; les 8 « NON » sont les optionnels connus (SQL-16 à 21, `scale-security`, `account-deletion-timeout-fix`, `post-report-minor-category`) ; 7 tâches cron dont `baobab-cleanup-expired-stories` ; 13 déclencheurs `trg_moderation_*`, 0 `trg_modtext_*` (SQL-45 non exécuté). Fonctions Edge : `cleanup-expired-stories` v1 **ACTIVE** (constat du jour, la case « à confirmer » est levée) ; `delete-account` v4 **toujours en ligne** ; `stripe-webhook` absente.
