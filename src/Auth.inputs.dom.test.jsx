@@ -123,7 +123,7 @@ describe("Auth — attributs de saisie", () => {
     await user.type(confirm, "Autre");
     expect(confirm).toHaveAttribute("aria-invalid", "true");
     expect(confirm.getAttribute("aria-describedby")).toBe("password-confirm-hint");
-    expect(document.getElementById("password-confirm-hint")).toHaveTextContent("ne correspondent pas");
+    expect(document.getElementById("password-confirm-hint")).toHaveTextContent("Les deux mots de passe ne correspondent pas");
   });
 
   it("la checklist de la jauge dit aux lecteurs d'écran quelles règles sont respectées", async () => {

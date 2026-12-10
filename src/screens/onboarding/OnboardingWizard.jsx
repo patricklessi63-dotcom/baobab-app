@@ -18,6 +18,10 @@ import Step7LifeProject, { isStep7Valid } from "./steps/Step7LifeProject";
 import Step8Interests, { isStep8Valid } from "./steps/Step8Interests";
 import Step9PersonalityBio, { isStep9Valid } from "./steps/Step9PersonalityBio";
 import NotificationsOptIn from "./NotificationsOptIn";
+import { useAllPlaces, useProvincePlaces, PLACES_LOAD_ERROR } from "../../hooks/usePlaces";
+import { findCountry, findProvince, loadAllPlaces, loadPlaces, matchPlace } from "../../lib/validation/geo";
+import { cleanName } from "../../lib/validation/identity";
+import { friendlyDbError } from "../../lib/friendlyDbError";
 
 const STEP_COUNT = 10;
 
@@ -143,13 +147,18 @@ export default function OnboardingWizard({
 
   const update = (patch) => setDraft((d) => ({ ...d, ...patch }));
 
+  // Listes officielles des villes : celle de la province (étape « Où es-tu ? ») et, si une ville d'arrivée est
+  // saisie, toutes les autres. Elles arrivent après coup : leur chargement redessine l'assistant.
+  const provincePlaces = useProvincePlaces(draft.province);
+  const allPlaces = useAllPlaces(Boolean(draft.arrivalCity?.trim()));
+
   const currentValid = (() => {
     switch (step) {
       case 1: return isStep0Valid(draft);
       case 2: return isStep1Valid(draft);
       case 3: return isStep2Valid(photoPreviews, !!currentUser?.avatar_url);
-      case 4: return isStep3Valid(draft);
-      case 5: return isStep4Valid(draft);
+      case 4: return isStep3Valid(draft, provincePlaces.index);
+      case 5: return isStep4Valid(draft, allPlaces.indexes);
       case 6: return isStep5Valid(draft);
       case 7: return isStep6Valid(draft);
       case 8: return isStep7Valid();
@@ -158,6 +167,32 @@ export default function OnboardingWizard({
       default: return false;
     }
   })();
+
+  // Avant de terminer : l'identité et le lieu doivent être cohérents (un compte commencé avec l'ancien formulaire
+  // peut porter « Ottawa » comme province). La base refuse aussi ; ici on ramène à l'étape à corriger.
+  async function sendBackIfIncoherent() {
+    let target = null;
+    if (!isStep1Valid(draft)) {
+      target = { step: 2, message: "Vérifie ton prénom, ton nom et ta date de naissance avant de terminer." };
+    } else {
+      const code = findProvince(draft.province)?.code;
+      let index = null;
+      try {
+        index = code ? await loadPlaces(code) : null;
+      } catch {
+        setError(PLACES_LOAD_ERROR);
+        return true;
+      }
+      if (!isStep3Valid(draft, index)) {
+        target = { step: 4, message: "Vérifie ton pays d'origine, ta province et ta ville avant de terminer." };
+      }
+    }
+    if (!target) return false;
+    releaseAllStepBackEntries();
+    setStep(target.step);
+    setError(target.message);
+    return true;
+  }
 
   async function saveStep() {
     setError("");
@@ -208,8 +243,8 @@ export default function OnboardingWizard({
         if (draft.name.trim()) await screenText(supabase, "bio", draft.name);
         if (draft.lastName.trim()) await screenText(supabase, "bio", draft.lastName);
         const payload = {
-          name: draft.name.trim(),
-          last_name: draft.lastName.trim() || null,
+          name: cleanName(draft.name),
+          last_name: cleanName(draft.lastName) || null,
           birth_date: draft.birthDate,
           age: computeAge(draft.birthDate),
           onboarding_step: 2,
@@ -275,14 +310,21 @@ export default function OnboardingWizard({
       let payload = null;
       if (step === 5 && draft.occupation.trim()) await screenText(supabase, "bio", draft.occupation);
       if (step === 4) {
-        payload = { country: draft.country.trim(), province: draft.province.trim(), city: draft.city.trim(), onboarding_step: 4 };
+        // Toujours la graphie officielle, même si la saisie était sans accents.
+        const province = findProvince(draft.province);
+        payload = {
+          country: findCountry(draft.country)?.name || draft.country.trim(),
+          province: province?.name || draft.province.trim(),
+          city: matchPlace(provincePlaces.index, draft.city) || draft.city.trim(),
+          onboarding_step: 4,
+        };
       } else if (step === 5) {
         payload = {
           arrived_since: resolveArrivedSinceForSave(draft.arrivedSince, currentUser?.arrived_since),
           immigration_status: draft.immigrationStatus,
           occupation: draft.occupation.trim(),
           education_level: draft.educationLevel,
-          arrival_city: draft.arrivalCity.trim(),
+          arrival_city: (await officialArrivalCity()) || draft.arrivalCity.trim(),
           onboarding_step: 5,
         };
       } else if (step === 6) {
@@ -328,7 +370,9 @@ export default function OnboardingWizard({
       return data;
     } catch (e) {
       console.error("onboarding save error:", e?.message, "| code:", e?.code, "| details:", e?.details, "| hint:", e?.hint);
-      setError(isModerationRefusal(e) ? MODERATION_REFUSAL : "Une erreur est survenue lors de l'enregistrement. Réessaie.");
+      // P0001 : refus expliqué par la base (validation, limite…) — on affiche sa raison.
+      setError(isModerationRefusal(e) ? MODERATION_REFUSAL
+        : (e?.code === "P0001" && friendlyDbError(e)) || "Une erreur est survenue lors de l'enregistrement. Réessaie.");
       // Voir commentaire au début de saveStep : nettoyage des photos
       // fraîchement uploadées (Storage) et/ou insérées (profile_photos) si
       // une étape suivante de l'étape 3 a échoué avant la fin. Pas de nettoyage si e.writeCommitted (lib/ownProfile.js) :
@@ -345,10 +389,21 @@ export default function OnboardingWizard({
     }
   }
 
+  async function officialArrivalCity() {
+    if (!draft.arrivalCity.trim()) return "";
+    const indexes = await loadAllPlaces();
+    for (const index of indexes) {
+      const name = matchPlace(index, draft.arrivalCity);
+      if (name) return name;
+    }
+    return null;
+  }
+
   async function goNext() {
     if (!currentValid || submitInFlightRef.current) return;
     submitInFlightRef.current = true;
     try {
+      if (step >= STEP_COUNT && await sendBackIfIncoherent()) return;
       const result = await saveStep();
       if (!result) return;
       if (step >= STEP_COUNT) {
@@ -405,6 +460,7 @@ export default function OnboardingWizard({
     setSaving(true);
     setError("");
     try {
+      if (await sendBackIfIncoherent()) return;
       const { data, error: updateError } = await updateOwnProfile(supabase, currentUser.id, { onboarding_completed_at: new Date().toISOString() });
       if (updateError) throw updateError;
       setCurrentUser(data);
@@ -415,7 +471,7 @@ export default function OnboardingWizard({
       setShowNotifPrompt(true);
     } catch (e) {
       console.error("onboarding finishLater error:", e?.message, "| code:", e?.code, "| details:", e?.details, "| hint:", e?.hint);
-      setError("Une erreur est survenue. Réessaie.");
+      setError((e?.code === "P0001" && friendlyDbError(e)) || "Une erreur est survenue. Réessaie.");
     } finally {
       setSaving(false);
       submitInFlightRef.current = false;

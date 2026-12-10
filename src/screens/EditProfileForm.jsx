@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import {
   C, LOOKING_FOR_OPTIONS, RELATIONSHIP_VALUES_OPTIONS, EDUCATION_LEVELS, HAS_CHILDREN_OPTIONS,
@@ -15,6 +15,11 @@ import { parseArrivedSince, formatArrivedSince } from "./onboarding/steps/Step4C
 import { computeAge } from "../lib/computeAge";
 import { useImageLightbox } from "../lib/ImageLightboxContext";
 import { truncateUnicodeSafe } from "../utils/format";
+import FieldStatus, { statusBorder, statusProps } from "../components/validation/FieldStatus";
+import { CityField, CountrySelect, ProvinceSelect } from "../components/validation/LocationFields";
+import { PLACES_LOAD_ERROR, useAllPlaces, useProvincePlaces } from "../hooks/usePlaces";
+import { mergePlaces, validateArrivalCity, validateCity, validateCountry, validateProvince } from "../lib/validation/geo";
+import { validateBirthDate, validatePersonName } from "../lib/validation/identity";
 
 function hasIntimateIntent(lookingFor) {
   return (lookingFor || []).some((v) => v.includes("Amour") || v.includes("Relation sérieuse"));
@@ -57,7 +62,29 @@ export default function EditProfileForm({
   // cause (même pattern de bouton désactivé que OnboardingWizard/
   // EventCreateForm — canSubmit/currentValid).
   const editAge = editForm.birthDate ? computeAge(editForm.birthDate) : Number(editForm.age);
-  const profileValid = Boolean(editForm.name?.trim()) && editAge !== null && !Number.isNaN(editAge) && editAge >= 18 && editAge <= 100;
+
+  // Mêmes contrôles qu'à l'inscription (la base les applique aussi). Seule une valeur MODIFIÉE bloque
+  // l'enregistrement : une ancienne saisie libre est signalée sans empêcher de changer le reste.
+  const initial = useRef(editForm).current;
+  const changed = (key) => (editForm[key] || "") !== (initial[key] || "");
+  const provincePlaces = useProvincePlaces(editForm.province);
+  const allPlaces = useAllPlaces(Boolean(editForm.arrivalCity?.trim()));
+  const checks = {
+    name: validatePersonName(editForm.name),
+    lastName: validatePersonName(editForm.lastName, "Le nom"),
+    country: validateCountry(editForm.country),
+    province: validateProvince(editForm.province),
+    city: validateCity(editForm.city, editForm.province, provincePlaces.index),
+    arrival: validateArrivalCity(editForm.arrivalCity, allPlaces.indexes),
+  };
+  const refused = (key, check) => changed(key) && check.status === "invalid";
+  const placeRefused = (changed("province") || changed("city"))
+    && (checks.province.status === "invalid" || (Boolean(editForm.city?.trim()) && checks.city.status !== "valid"));
+  const fieldsRefused = refused("name", checks.name) || refused("lastName", checks.lastName)
+    || refused("country", checks.country) || placeRefused
+    || (changed("arrivalCity") && ["invalid", "checking"].includes(checks.arrival.status));
+  const profileValid = Boolean(editForm.name?.trim()) && editAge !== null && !Number.isNaN(editAge) && editAge >= 18 && editAge <= 100
+    && !fieldsRefused;
 
   // Un profil doit toujours garder au moins une photo — l'onboarding l'impose
   // (Step2Photo.jsx : photoPreviews.length >= 1 obligatoire). removeExistingPhoto
@@ -257,21 +284,32 @@ export default function EditProfileForm({
         <p className="text-xs font-semibold" style={{ color: "var(--bb-text-faint)" }}>Identité</p>
         <label htmlFor="edit-name" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Prénom *</label>
         <input id="edit-name" placeholder="Prénom" value={editForm.name} onChange={(e) => set({ name: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
-        <input placeholder="Nom (facultatif)" value={editForm.lastName || ""} onChange={(e) => set({ lastName: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
+          maxLength={80} className="bb-input w-full text-sm" {...statusProps(checks.name, "edit-name-hint")} />
+        <FieldStatus check={checks.name} id="edit-name-hint" />
+        <input aria-label="Nom (facultatif)" placeholder="Nom (facultatif)" value={editForm.lastName || ""} onChange={(e) => set({ lastName: e.target.value })}
+          maxLength={80} className="bb-input w-full text-sm" {...statusProps(checks.lastName, "edit-last-name-hint")} />
+        <FieldStatus check={checks.lastName} id="edit-last-name-hint" />
         <label htmlFor="edit-birth-date" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Date de naissance * (jamais affichée publiquement)</label>
         <input id="edit-birth-date" type="date" value={editForm.birthDate} onChange={(e) => set({ birthDate: e.target.value })}
           min={`${new Date().getFullYear() - 100}-01-01`} max={`${new Date().getFullYear() - 18}-12-31`}
-          className="bb-input w-full text-sm" />
+          className="bb-input w-full text-sm" style={statusBorder(validateBirthDate(editForm.birthDate))} />
+        <FieldStatus check={validateBirthDate(editForm.birthDate)} id="edit-birth-date-hint" />
 
         <p className="text-xs font-semibold mt-2" style={{ color: "var(--bb-text-faint)" }}>Localisation</p>
-        <input placeholder="Pays d'origine" value={editForm.country} onChange={(e) => set({ country: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
-        <input placeholder="Province" value={editForm.province} onChange={(e) => set({ province: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
-        <input placeholder="Ville (Canada)" value={editForm.city} onChange={(e) => set({ city: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
+        <label htmlFor="edit-country" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Pays d'origine</label>
+        <CountrySelect id="edit-country" value={editForm.country} onChange={(v) => set({ country: v })} check={checks.country} hintId="edit-country-hint" />
+        <FieldStatus check={checks.country} id="edit-country-hint" />
+        <label htmlFor="edit-province" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Province ou territoire</label>
+        <ProvinceSelect id="edit-province" value={editForm.province} onChange={(v) => set({ province: v })} check={checks.province} hintId="edit-province-hint" />
+        <FieldStatus check={checks.province} id="edit-province-hint" />
+        <label htmlFor="edit-city" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Ville (Canada)</label>
+        <CityField id="edit-city" value={editForm.city} onChange={(v) => set({ city: v })} check={provincePlaces.failed ? undefined : checks.city} hintId="edit-city-hint" index={provincePlaces.index} />
+        {(provincePlaces.failed || allPlaces.failed) && (
+          <p role="alert" className="text-xs" style={{ color: C.coralTextStatic }}>
+            {PLACES_LOAD_ERROR}{" "}
+            <button type="button" onClick={() => { provincePlaces.retry(); allPlaces.retry(); }} className="underline font-semibold">Réessayer</button>
+          </p>
+        )}
 
         <p className="text-xs font-semibold mt-2" style={{ color: "var(--bb-text-faint)" }}>🇨🇦 Parcours Canada</p>
         {(() => {
@@ -309,8 +347,8 @@ export default function EditProfileForm({
           <p className="text-xs mb-1.5" style={{ color: "var(--bb-text-faint)" }}>Études</p>
           <ChipSelect options={EDUCATION_LEVELS} value={editForm.educationLevel} onChange={(v) => set({ educationLevel: v })} />
         </div>
-        <input placeholder="Ville d'arrivée au Canada (facultatif)" value={editForm.arrivalCity} onChange={(e) => set({ arrivalCity: e.target.value })}
-          maxLength={80} className="bb-input w-full text-sm" />
+        <label htmlFor="edit-arrival-city" className="text-xs" style={{ color: "var(--bb-text-faint)" }}>Ville d'arrivée au Canada (facultatif)</label>
+        <CityField id="edit-arrival-city" value={editForm.arrivalCity} onChange={(v) => set({ arrivalCity: v })} check={allPlaces.failed ? undefined : checks.arrival} hintId="edit-arrival-city-hint" index={mergePlaces(allPlaces.indexes)} placeholder="Ville d'arrivée au Canada (facultatif)" />
 
         <p className="text-xs font-semibold mt-2" style={{ color: "var(--bb-text-faint)" }}>🗣️ Langues</p>
         <div className="flex gap-2 flex-wrap">

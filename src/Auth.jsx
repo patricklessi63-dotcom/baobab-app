@@ -19,6 +19,7 @@ import PasswordStrengthMeter from "./components/auth/PasswordStrengthMeter";
 import { scorePassword, passwordMeetsMinimum } from "./lib/passwordStrength";
 import { traduireAuthErreur } from "./lib/authErrors";
 import { hapticError } from "./lib/haptics";
+import { validateEmail } from "./lib/validation/identity";
 
 const RESEND_COOLDOWN_S = 45;
 const RESET_COOLDOWN_S = 45;
@@ -35,6 +36,10 @@ function isValidEmail(value) {
 // mobile et pour les lecteurs d'écran.
 function focusField(id) {
   document.getElementById(id)?.focus();
+}
+
+function isAlreadyRegistered(err) {
+  return err?.code === "user_already_exists" || (err?.message || "").includes("User already registered");
 }
 
 function isEmailNotConfirmed(err) {
@@ -62,7 +67,8 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
   const [notice, setNotice] = useState("");
   const [legalView, setLegalView] = useState(null); // "privacy" | "terms" | null
   const [resendLoading, setResendLoading] = useState(false);
-  const [signupEmailExists, setSignupEmailExists] = useState(false);
+  // Le courriel n'est signalé en rouge qu'après avoir quitté le champ (pas pendant la frappe).
+  const [emailTouched, setEmailTouched] = useState(false);
   // Bug corrigé (audit vérification d'âge minimum) : l'inscription ne
   // proposait AUCUNE case à cocher d'acceptation des Conditions
   // d'utilisation / Politique de confidentialité — seulement deux boutons
@@ -109,13 +115,14 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
     if (loading) return;
     setError("");
     setNotice("");
-    setSignupEmailExists(false);
     // Normalisation (item 2 du cahier des charges) : espaces + casse ne
     // doivent jamais créer deux comptes distincts pour la même adresse —
     // Patrick@Email.com et patrick@email.com sont la même personne.
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!isValidEmail(cleanEmail)) {
+    // Inscription : format contrôlé strictement ; connexion et réinitialisation restent tolérantes pour ne
+    // jamais enfermer dehors un compte existant.
+    if (mode === "signup" ? validateEmail(cleanEmail).status !== "valid" : !isValidEmail(cleanEmail)) {
       setError("Entre une adresse email valide.");
       hapticError(); // no-op sur le web
       focusField("email");
@@ -130,7 +137,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
         return;
       }
       if (password !== passwordConfirm) {
-        setError("Les mots de passe ne correspondent pas.");
+        setError("Les deux mots de passe ne correspondent pas.");
         hapticError();
         focusField("password-confirm");
         return;
@@ -176,7 +183,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
           localStorage.setItem("bb-pending-location", JSON.stringify({ latitude: locResult.latitude, longitude: locResult.longitude, savedAt: Date.now() }));
         } catch (_) {}
 
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        const { error: signUpError } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
           // terms_accepted_at dans les métadonnées auth.users (aucune ligne
@@ -186,17 +193,10 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
           // moment de l'appel signUp(), consultable depuis le dashboard Auth.
           options: { emailRedirectTo: `${linkOrigin()}/?verified=1`, data: { terms_accepted_at: new Date().toISOString() } },
         });
-        if (signUpError) throw signUpError;
-        // Un compte confirmé existant fait échouer signUp() (catch plus bas).
-        // Un compte NON confirmé existant, lui, ne fait PAS échouer signUp()
-        // — Supabase renvoie juste un nouveau code/lien sans créer de second
-        // compte (comportement voulu, anti-énumération). Seul un tableau
-        // "identities" vide permet de distinguer ce cas d'une vraie première
-        // inscription (item 5 du cahier des charges) : sans ce contrôle, les
-        // deux flux étaient indiscernables pour l'utilisateur.
-        if (signUpData?.user && signUpData.user.identities?.length === 0) {
-          setNotice("Un compte Baobab existe déjà avec cette adresse, pas encore confirmé. On vient de t'envoyer un nouveau code.");
-        }
+        // Adresse déjà inscrite : MÊME écran et MÊME message qu'une nouvelle adresse. Dire « ce courriel a
+        // un compte » révélerait qui est inscrit sur un service de rencontres, et Supabase n'envoie rien à un
+        // compte confirmé (il renvoie un faux utilisateur, ou « already registered » selon les réglages).
+        if (signUpError && !isAlreadyRegistered(signUpError)) throw signUpError;
         setMode("check-email");
         setResendCooldown(RESEND_COOLDOWN_S);
       } else if (mode === "signin") {
@@ -216,9 +216,6 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
     } catch (err) {
       if (mode === "signin" && isEmailNotConfirmed(err)) {
         setMode("unverified");
-      } else if (mode === "signup" && (err?.code === "user_already_exists" || (err?.message || "").includes("User already registered"))) {
-        setSignupEmailExists(true);
-        setError(traduireErreur(err));
       } else {
         setError(traduireErreur(err));
       }
@@ -310,7 +307,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
     setMode(next);
     setError("");
     setNotice("");
-    setSignupEmailExists(false);
+    setEmailTouched(false);
     setPassword("");
     setPasswordConfirm("");
     setAcceptedTerms(false);
@@ -332,7 +329,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
 
   const subtitle = mode === "signup" ? "Rejoins une communauté d'immigrants au Canada."
     : mode === "reset" ? "Entre ton adresse email pour recevoir un nouveau lien."
-    : mode === "check-email" ? "Un email de confirmation vient d'être envoyé."
+    : mode === "check-email" ? "Ouvre ta boîte courriel pour continuer."
     : mode === "unverified" ? "Confirme ton adresse avant de te connecter."
     : mode === "link-error" ? "Pas d'inquiétude, on peut t'en envoyer un autre."
     : "Rencontre, échange et crée des connexions avec des immigrants partout au Canada.";
@@ -355,7 +352,9 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
   const passwordCheckResult = scorePassword(password);
   const confirmMatches = passwordConfirm.length > 0 && password === passwordConfirm;
   const confirmMismatch = passwordConfirm.length > 0 && password !== passwordConfirm;
-  const signupReady = passwordMeetsMinimum(passwordCheckResult.checks) && password === passwordConfirm && acceptedTerms;
+  const emailCheck = validateEmail(email);
+  const showEmailCheck = mode === "signup" && (emailCheck.status === "valid" || (emailTouched && emailCheck.status === "invalid"));
+  const signupReady = emailCheck.status === "valid" && passwordMeetsMinimum(passwordCheckResult.checks) && password === passwordConfirm && acceptedTerms;
 
   return (
     <main className="bb-auth min-h-screen relative flex items-center justify-center overflow-hidden px-4 py-6 sm:px-6"
@@ -506,19 +505,6 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
           {error && <div id="auth-error" role="alert" className="bb-alert-shake mt-5 rounded-2xl px-4 py-3 text-sm"
             style={{ background: "rgba(229,107,93,0.15)", color: "#F4A48C", border: "1px solid rgba(229,107,93,0.30)" }}>{error}</div>}
 
-          {/* Email déjà utilisé à l'inscription : proposer directement les deux issues
-              plutôt que de laisser l'utilisateur retaper son email lui-même. */}
-          {error && mode === "signup" && signupEmailExists && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => switchMode("signin")} className="bb-tap rounded-xl px-3.5 py-2 text-xs font-bold text-white" style={{ background: "var(--bb-leaf)" }}>
-                Se connecter
-              </button>
-              <button type="button" onClick={() => switchMode("reset")} className="bb-tap rounded-xl px-3.5 py-2 text-xs font-semibold" style={{ color: C.ochre, border: "1px solid rgba(242,163,58,0.35)" }}>
-                Mot de passe oublié ?
-              </button>
-            </div>
-          )}
-
           {notice && <div role="status" className="mt-5 rounded-2xl px-4 py-3 text-sm"
             style={{ background: "rgba(143,174,134,0.15)", color: "#B9D5B2", border: "1px solid rgba(143,174,134,0.25)" }}>{notice}</div>}
 
@@ -554,7 +540,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
                 </span>
                 <div>
                   <h1 className="text-xl font-bold">{title}</h1>
-                  <p className="text-sm mt-0.5" style={{ color: C.sandDim }}>Envoyé à <b style={{ color: C.sand }}>{email.trim()}</b></p>
+                  <p className="text-sm mt-0.5" style={{ color: C.sandDim }}><b style={{ color: C.sand }}>{email.trim()}</b></p>
                 </div>
               </div>
               <p className="text-sm leading-6" style={{ color: C.sandDim }}>
@@ -584,6 +570,10 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
                   {resendLoading ? "Envoi..." : resendCooldown > 0 ? `Renvoyer (${resendCooldown}s)` : "Renvoyer le code"}
                 </button>
               </div>
+              <p className="mt-3 text-center text-xs leading-5" style={{ color: C.sandDim }}>
+                Si tu as déjà un compte avec cette adresse, connecte-toi ou{" "}
+                <button type="button" onClick={() => switchMode("reset")} className="bb-tap underline font-semibold" style={{ color: C.ochre }}>réinitialise ton mot de passe</button>.
+              </p>
               <button onClick={() => switchMode("signin")} className="bb-tap mt-4 w-full inline-flex items-center justify-center gap-1 text-xs font-semibold" style={{ color: C.sandDim }}>
                 <ArrowLeft size={14} /> Retour à la connexion
               </button>
@@ -631,14 +621,18 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
               <div>
                 <label htmlFor="email" className="mb-2 block text-xs font-semibold" style={{ color: C.sandDim }}>Adresse email</label>
                 <div className="bb-field flex items-center gap-3 rounded-2xl px-4"
-                  style={{ background: "rgba(26,54,38,0.78)", border: "1px solid rgba(242,233,220,0.11)" }}>
+                  style={{ background: "rgba(26,54,38,0.78)", border: `1px solid ${!showEmailCheck ? "rgba(242,233,220,0.11)" : emailCheck.status === "valid" ? "rgba(98,240,186,0.55)" : "rgba(229,107,93,0.65)"}` }}>
                   <Mail size={17} color={C.sandDim} />
                   <input id="email" name="email" type="email" placeholder="Ton adresse email" value={email}
-                    onChange={(e) => setEmail(e.target.value)} required autoComplete="email" inputMode="email"
+                    onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmailTouched(Boolean(email.trim()))} required autoComplete="email" inputMode="email"
                     autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                    aria-describedby={error ? "auth-error" : undefined}
+                    aria-invalid={(showEmailCheck && emailCheck.status === "invalid") || undefined}
+                    aria-describedby={[showEmailCheck && emailCheck.message ? "email-hint" : "", error ? "auth-error" : ""].filter(Boolean).join(" ") || undefined}
                     className="min-w-0 flex-1 bg-transparent py-4 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hz-signal)]" style={{ color: C.sand }} />
                 </div>
+                {showEmailCheck && emailCheck.message && (
+                  <p id="email-hint" role="status" className="mt-1.5 text-xs font-semibold" style={{ color: "#F4A48C" }}>{emailCheck.message}</p>
+                )}
               </div>
 
               {mode === "signin" && (
@@ -677,7 +671,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
                   />
                   {(confirmMatches || confirmMismatch) && (
                     <p id="password-confirm-hint" role="status" className="-mt-2.5 text-xs font-semibold flex items-center gap-1.5" style={{ color: confirmMatches ? C.acacia : "#F4A48C" }}>
-                      {confirmMatches ? "✓ Les mots de passe correspondent" : "⚠ Les mots de passe ne correspondent pas"}
+                      {confirmMatches ? "✓ Les mots de passe correspondent" : "⚠ Les deux mots de passe ne correspondent pas"}
                     </p>
                   )}
                   <label htmlFor="accept-terms" className="flex items-start gap-2.5 text-xs leading-5 cursor-pointer" style={{ color: C.sandDim }}>

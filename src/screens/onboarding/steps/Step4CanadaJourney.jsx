@@ -1,12 +1,22 @@
 import React from "react";
 import { C, IMMIGRATION_STATUS_OPTIONS, EDUCATION_LEVELS } from "../../../constants";
 import ChipSelect from "../../../components/ChipSelect";
+import { CityField } from "../../../components/validation/LocationFields";
+import { PLACES_LOAD_ERROR, useAllPlaces } from "../../../hooks/usePlaces";
+import { getLoadedPlaces, mergePlaces, PROVINCES, validateArrivalCity } from "../../../lib/validation/geo";
 
-export function isStep4Valid(draft) {
+const loadedPlaces = () => {
+  const indexes = PROVINCES.map((p) => getLoadedPlaces(p.code));
+  return indexes.every(Boolean) ? indexes : null;
+};
+
+// La ville d'arrivée est facultative, mais doit exister si elle est remplie.
+export function isStep4Valid(draft, indexes = loadedPlaces()) {
+  const arrival = validateArrivalCity(draft.arrivalCity, indexes).status;
   return Boolean(
     draft.arrivedSince?.trim() && draft.immigrationStatus?.trim() &&
     draft.occupation?.trim() && draft.educationLevel?.trim()
-  );
+  ) && (arrival === "idle" || arrival === "valid");
 }
 
 // "Depuis combien de temps au Canada" attendait auparavant un texte libre
@@ -35,6 +45,8 @@ export function formatArrivedSince(amount, unit) {
 
 export default function Step4CanadaJourney({ draft, update }) {
   const { amount, unit } = parseArrivedSince(draft.arrivedSince);
+  const { indexes, failed, retry } = useAllPlaces(Boolean(draft.arrivalCity?.trim()));
+  const arrivalCheck = validateArrivalCity(draft.arrivalCity, indexes);
 
   function setAmount(value) {
     update({ arrivedSince: formatArrivedSince(value, unit) });
@@ -84,8 +96,14 @@ export default function Step4CanadaJourney({ draft, update }) {
       <label className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Études</label>
       <ChipSelect options={EDUCATION_LEVELS} value={draft.educationLevel} onChange={(v) => update({ educationLevel: v })} />
 
-      <label className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Ville d'arrivée au Canada (facultatif)</label>
-      <input value={draft.arrivalCity} onChange={(e) => update({ arrivalCity: e.target.value })} placeholder="Si différente de ta ville actuelle" maxLength={80} className="bb-input w-full text-sm" />
+      <label htmlFor="onb-arrival-city" className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Ville d'arrivée au Canada (facultatif)</label>
+      <CityField id="onb-arrival-city" value={draft.arrivalCity} onChange={(v) => update({ arrivalCity: v })} check={failed ? undefined : arrivalCheck} hintId="onb-arrival-city-hint" index={mergePlaces(indexes)} placeholder="Si différente de ta ville actuelle" />
+      {failed && (
+        <p role="alert" className="text-xs -mt-1.5" style={{ color: C.coralTextStatic }}>
+          {PLACES_LOAD_ERROR}{" "}
+          <button type="button" onClick={retry} className="underline font-semibold">Réessayer</button>
+        </p>
+      )}
     </div>
   );
 }

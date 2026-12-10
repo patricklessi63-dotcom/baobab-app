@@ -1,11 +1,13 @@
 import React from "react";
 import { C } from "../../../constants";
 import { computeAge } from "../../../lib/computeAge";
+import FieldStatus, { statusBorder, statusProps } from "../../../components/validation/FieldStatus";
+import { validateBirthDate, validatePersonName } from "../../../lib/validation/identity";
 
 export function isStep1Valid(draft) {
-  if (!draft.name?.trim() || !draft.birthDate) return false;
-  const age = computeAge(draft.birthDate);
-  return age !== null && age >= 18 && age <= 100;
+  return validatePersonName(draft.name).status === "valid"
+    && validatePersonName(draft.lastName, "Le nom").status !== "invalid"
+    && validateBirthDate(draft.birthDate).status === "valid";
 }
 
 export { computeAge };
@@ -26,6 +28,9 @@ function pad2(n) {
 // direct (item demandé : pouvoir saisir son âge soi-même).
 export default function Step1Identity({ draft, update }) {
   const age = computeAge(draft.birthDate);
+  const nameCheck = validatePersonName(draft.name);
+  const lastNameCheck = validatePersonName(draft.lastName, "Le nom");
+  const birthStyle = statusBorder(validateBirthDate(draft.birthDate));
   const thisYear = new Date().getFullYear();
   const minYear = thisYear - 100;
   const maxYear = thisYear - 18;
@@ -74,23 +79,29 @@ export default function Step1Identity({ draft, update }) {
         Commençons par les bases.
       </p>
 
-      <label className="text-xs font-semibold" style={{ color: "var(--bb-text-faint)" }}>Prénom</label>
+      <label htmlFor="onb-name" className="text-xs font-semibold" style={{ color: "var(--bb-text-faint)" }}>Prénom</label>
       <input
+        id="onb-name"
+        {...statusProps(nameCheck, "onb-name-hint")}
         value={draft.name}
         onChange={(e) => update({ name: e.target.value })}
         placeholder="Ton prénom"
         maxLength={80}
         className="bb-input w-full text-sm"
       />
+      <FieldStatus check={nameCheck} id="onb-name-hint" />
 
-      <label className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Nom <span style={{ fontWeight: 400 }}>(facultatif)</span></label>
+      <label htmlFor="onb-last-name" className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Nom <span style={{ fontWeight: 400 }}>(facultatif)</span></label>
       <input
+        id="onb-last-name"
+        {...statusProps(lastNameCheck, "onb-last-name-hint")}
         value={draft.lastName}
         onChange={(e) => update({ lastName: e.target.value })}
         placeholder="Ton nom de famille"
         maxLength={80}
         className="bb-input w-full text-sm"
       />
+      <FieldStatus check={lastNameCheck} id="onb-last-name-hint" />
 
       <label className="text-xs font-semibold mt-1" style={{ color: "var(--bb-text-faint)" }}>Date de naissance</label>
       <div className="grid grid-cols-3 gap-2">
@@ -98,6 +109,7 @@ export default function Step1Identity({ draft, update }) {
           value={selYear || ""}
           onChange={(e) => setDate({ year: e.target.value ? Number(e.target.value) : null })}
           className="bb-input w-full text-sm"
+          style={birthStyle}
           aria-label="Année de naissance"
         >
           <option value="">Année</option>
@@ -108,6 +120,7 @@ export default function Step1Identity({ draft, update }) {
           onChange={(e) => setDate({ month: e.target.value ? Number(e.target.value) : null })}
           disabled={!selYear}
           className="bb-input w-full text-sm"
+          style={birthStyle}
           aria-label="Mois de naissance"
         >
           <option value="">Mois</option>
@@ -118,6 +131,7 @@ export default function Step1Identity({ draft, update }) {
           onChange={(e) => setDate({ day: e.target.value ? Number(e.target.value) : null })}
           disabled={!selYear}
           className="bb-input w-full text-sm"
+          style={birthStyle}
           aria-label="Jour de naissance"
         >
           <option value="">Jour</option>

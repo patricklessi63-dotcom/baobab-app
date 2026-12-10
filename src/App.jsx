@@ -2233,7 +2233,9 @@ export default function App() {
       setView("feed");
     } catch (e) {
       console.error("handleSaveProfile error:", e?.message, "| code:", e?.code, "| details:", e?.details, "| hint:", e?.hint);
-      setError(isModerationRefusal(e) ? MODERATION_REFUSAL : "Erreur lors de la mise à jour du profil.");
+      // P0001 : refus expliqué par la base (ville hors province, nom avec chiffres…) — on affiche sa raison.
+      setError(isModerationRefusal(e) ? MODERATION_REFUSAL
+        : (e?.code === "P0001" && friendlyDbError(e)) || "Erreur lors de la mise à jour du profil.");
       // Upload(s) Storage réussi(s) mais une étape suivante (insertion
       // profile_photos ou mise à jour du profil) a échoué : sans ce
       // nettoyage, les photos/couverture fraîchement envoyées restaient

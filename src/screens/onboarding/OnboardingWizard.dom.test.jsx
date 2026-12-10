@@ -190,7 +190,26 @@ describe("OnboardingWizard — étape photo pendant la préparation", () => {
 // Modération du texte (SQL-31) : la bio saisie à la dernière étape est contrôlée avant l'envoi ; un refus
 // affiche le message de modération (et non « Réessaie », qui invitait à renvoyer le même texte).
 describe("OnboardingWizard — modération de la bio (dernière étape)", () => {
-  const lastStepUser = (bio) => ({ id: "u1", onboarding_step: 9, usage_goals: "❤️ Rencontre", bio });
+  // Terminer exige une identité et un lieu cohérents (voir sendBackIfIncoherent).
+  const lastStepUser = (bio) => ({
+    id: "u1", onboarding_step: 9, usage_goals: "❤️ Rencontre", bio,
+    name: "Awa", birth_date: "1990-05-12", country: "Sénégal", province: "Ontario", city: "Ottawa",
+  });
+
+  it("ancien compte avec « Ottawa » comme province : retour à l'étape du lieu, rien n'est enregistré", async () => {
+    renderWizard({ currentUser: { ...lastStepUser("Bonjour"), province: "Ottawa" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Terminer" }));
+    expect(await screen.findByText("Vérifie ton pays d'origine, ta province et ta ville avant de terminer.")).toBeInTheDocument();
+    expect(screen.getByText("Où es-tu ?")).toBeInTheDocument();
+    expect(chain.update).not.toHaveBeenCalled();
+  });
+
+  it("sans date de naissance : retour à l'étape de l'identité", async () => {
+    renderWizard({ currentUser: { ...lastStepUser("Bonjour"), birth_date: null } });
+    fireEvent.click(await screen.findByRole("button", { name: "Terminer" }));
+    expect(await screen.findByText("Vérifie ton prénom, ton nom et ta date de naissance avant de terminer.")).toBeInTheDocument();
+    expect(chain.update).not.toHaveBeenCalled();
+  });
 
   it("une bio refusée n'est jamais envoyée et affiche le message de modération", async () => {
     renderWizard({ currentUser: lastStepUser("Va te faire foutre") });

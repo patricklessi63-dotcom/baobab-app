@@ -1,0 +1,67 @@
+[
+ {
+  "code": "AB",
+  "name": "Alberta",
+  "type": "province"
+ },
+ {
+  "code": "BC",
+  "name": "Colombie-Britannique",
+  "type": "province"
+ },
+ {
+  "code": "PE",
+  "name": "Île-du-Prince-Édouard",
+  "type": "province"
+ },
+ {
+  "code": "MB",
+  "name": "Manitoba",
+  "type": "province"
+ },
+ {
+  "code": "NB",
+  "name": "Nouveau-Brunswick",
+  "type": "province"
+ },
+ {
+  "code": "NS",
+  "name": "Nouvelle-Écosse",
+  "type": "province"
+ },
+ {
+  "code": "ON",
+  "name": "Ontario",
+  "type": "province"
+ },
+ {
+  "code": "QC",
+  "name": "Québec",
+  "type": "province"
+ },
+ {
+  "code": "SK",
+  "name": "Saskatchewan",
+  "type": "province"
+ },
+ {
+  "code": "NL",
+  "name": "Terre-Neuve-et-Labrador",
+  "type": "province"
+ },
+ {
+  "code": "NU",
+  "name": "Nunavut",
+  "type": "territoire"
+ },
+ {
+  "code": "NT",
+  "name": "Territoires du Nord-Ouest",
+  "type": "territoire"
+ },
+ {
+  "code": "YT",
+  "name": "Yukon",
+  "type": "territoire"
+ }
+]
