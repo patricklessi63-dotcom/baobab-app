@@ -1,6 +1,6 @@
 # Brouillon de textes légaux — modération automatique (à FAIRE VALIDER avant publication)
 
-**Statut : brouillon rédigé le 5 novembre 2026. Rien n'est publié.** Les pages en ligne (`src/legalContent.jsx` : Conditions d'utilisation § 8 « Signalement, blocage et modération » ; Politique de confidentialité §§ 2, 4, 5) ne mentionnent pas encore la modération automatique décrite dans `MODERATION.md`. Ce texte est à relire par le propriétaire, idéalement par un juriste (Loi 25 du Québec, LPRPDE). Il n'est pas un avis juridique. Il décrit ce que le code SQL-31 fait **réellement** ; si une règle change (seuils, durées, conservation), corriger ce texte en même temps.
+**Statut : REMPLACÉ. Un texte sur la modération automatique a été publié le 10 décembre 2026 (`fbf3e48`, `src/legalContent.jsx`), qui fait foi.** Brouillon du 5 novembre conservé pour mémoire ; au moment de sa rédaction : Les pages en ligne (`src/legalContent.jsx` : Conditions d'utilisation § 8 « Signalement, blocage et modération » ; Politique de confidentialité §§ 2, 4, 5) ne mentionnent pas encore la modération automatique décrite dans `MODERATION.md`. Ce texte est à relire par le propriétaire, idéalement par un juriste (Loi 25 du Québec, LPRPDE). Il n'est pas un avis juridique. Il décrit ce que le code SQL-31 fait **réellement** ; si une règle change (seuils, durées, conservation), corriger ce texte en même temps.
 
 À publier **en même temps** que l'exécution de SQL-31 en production, pas avant (sinon le texte décrit un traitement qui n'existe pas encore).
 

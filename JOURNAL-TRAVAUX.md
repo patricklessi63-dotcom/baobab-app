@@ -67,6 +67,13 @@ Ces actions ne peuvent pas être faites par une session : il faut une interventi
 
 ### 10 décembre 2026
 
+- **Après le contrôle (même jour)**. Texte de modération **publié** avec l’accord du propriétaire (`local_f49a575b…`, `fbf3e48`, politique §12 et conditions §8,
+  vérifié en ligne sur www.baobab-app.ca) ; adresse de support et domaine publiés, courriel d’inscription reçu (essais du propriétaire, `9d58f78`) ; fonction
+  `delete-account` supprimée (accord du propriétaire, `4a55c88`). Revue des « Un souci, une idée ? » programmée (tâche `baobab-revue-retours`, 18 h, rien sans accord) ;
+  8 retours lus, 3 d’août encore ouverts (vocaux, photo de profil d’un match) à essayer au test à deux comptes. Validation de l’inscription : session
+  `local_7be71343…`, en attente de l’accord du propriétaire. **Restent avant le 15** : annonce dans l’app promise par la politique §10 pour toute modification
+  substantielle ; message de refus qui ne dit pas que la décision est automatique (Loi 25) ; mention de la revue des retours par IA (reportée par le propriétaire).
+
 - **Fonction fantôme `delete-account` SUPPRIMÉE de la production** (accord du propriétaire, « OUI » à la question de suppression). Avant : aucun appel dans le code (seulement des commentaires), code téléchargé hors dépôt (`C:\Users\user\Sauvegardes-Baobab\fonction-delete-account\`). Après : `supabase functions list` ne la montre plus (7 fonctions). La suppression de compte passe désormais uniquement par le délai de 24 h et `process-scheduled-deletions`.
 - **État à J-5** : site Vercel 200 ; `baobab-app.ca` injoignable ; `src/config/contact.json` : adresse de support vide (nom de l’exploitant renseigné à 13 h 45 par une autre session) ; 7 comptes, aucun nouveau compte ni message depuis le 1er décembre ; 0 erreur client sur 7 jours.
 

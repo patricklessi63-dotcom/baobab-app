@@ -1,6 +1,7 @@
 # Projet de texte : modération automatique (à relire avant publication)
 
-Rédigé le 10 décembre 2026. **Rien n'est publié** : aucune page du site n'a été modifiée.
+Rédigé le 10 décembre 2026. **PUBLIÉ le 10 décembre** (accord du propriétaire, commit `fbf3e48`, `src/legalContent.jsx`) : le texte
+en ligne fait foi et diffère sur quelques points de ce projet. Document conservé pour les points « Hors de ce texte ».
 Ce n'est pas un avis juridique ; faites relire ce texte par une personne qualifiée en droit québécois.
 
 ## À décider avant de publier
