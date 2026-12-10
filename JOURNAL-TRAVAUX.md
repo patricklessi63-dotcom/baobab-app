@@ -16,6 +16,7 @@ propriété, suppressions définitives de données, autorisations sensibles.
 - Supabase : Site URL `https://www.baobab-app.ca`, deux Redirect URLs ajoutées. Lu sans modifier : SMTP Resend activé, hook de bêta désactivé.
 - Cloudflare Email Routing : `support@baobab-app.ca` redirigée vers le propriétaire (réception **confirmée par le propriétaire**, de même que l'e-mail de confirmation d'inscription).
 - Dépôt : origine officielle basculée (site, sitemap, liens profonds, iOS), `supportEmail` renseigné ; 2984 tests verts, lint 0 erreur, build OK.
+- Panne trouvée par le propriétaire : chargement sans fin après « Confirmer mon adresse e-mail » (supabase-js émet `INITIAL_SESSION` avant `SIGNED_IN`) ; corrigée, avec le bandeau « Email vérifié » qui s’effaçait aussitôt. Nouveau test `App.emailConfirmation` ; 363 fichiers verts. Essai réel à refaire avec une nouvelle adresse.
 - À noter : Supabase annonce une maintenance le **15 décembre de 9 h 15 à 10 h 15**, jour du lancement.
 
 ## Coordination
