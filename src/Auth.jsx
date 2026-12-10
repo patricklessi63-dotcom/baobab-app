@@ -96,8 +96,13 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
     if (authLinkError) setMode("link-error");
   }, [authLinkError]);
 
+  // L'annonce est gardée ici : App oublie aussitôt `justVerified` (pour ne pas la
+  // remontrer plus tard), ce qui effaçait le bandeau dès son affichage.
+  const [verifiedNotice, setVerifiedNotice] = useState(justVerified);
   useEffect(() => {
-    if (justVerified) onAcknowledgeVerified();
+    if (!justVerified) return;
+    setVerifiedNotice(true);
+    onAcknowledgeVerified();
   }, [justVerified]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e) {
@@ -463,7 +468,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
           </button>
 
           {/* Bandeau "email vérifié" — uniquement en mode signin, jamais après une connexion normale. */}
-          {mode === "signin" && justVerified && (
+          {mode === "signin" && verifiedNotice && (
             <div className="mb-5 rounded-2xl px-4 py-4 flex items-center gap-3" style={{ background: "rgba(143,174,134,0.14)", border: "1px solid rgba(143,174,134,0.28)" }}>
               <span className="bb-check-pop flex-shrink-0 h-9 w-9 rounded-full flex items-center justify-center" style={{ background: "rgba(143,174,134,0.25)" }}>
                 <CheckCircle2 size={19} color={C.acacia} />

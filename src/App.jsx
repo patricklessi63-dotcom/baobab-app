@@ -588,7 +588,10 @@ export default function App() {
     if (hash && hash.includes("error=")) {
       linkErrorCode = new URLSearchParams(hash.replace(/^#/, "")).get("error_code");
     }
-    if (verifiedFlag) pendingVerifiedRef.current = true;
+    // Seulement si le lien apporte vraiment une session : un lien mort ou rouvert
+    // (sans jeton) ne doit ni déconnecter un compte déjà connecté, ni annuler la
+    // prochaine connexion.
+    if (verifiedFlag && hash.includes("access_token=")) pendingVerifiedRef.current = true;
     if (linkErrorCode) setAuthLinkError(linkErrorCode);
     if (premiumFlag === "success") {
       setInitialSocialTab("premium");
@@ -620,21 +623,33 @@ export default function App() {
     // "INITIAL_SESSION" (déjà traité par le bloc par défaut plus bas, qui
     // met sessionRef à jour et appelle setSession) suffit et supprime le
     // doublon.
+    let closingVerifiedSession = false;
     const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       // Ne JAMAIS laisser une confirmation d'email connecter automatiquement
       // l'utilisateur : Supabase établit réellement une session (preuve que
       // le lien était valide), mais on la referme aussitôt et on affiche
       // "email vérifié, entre ton mot de passe" à la place.
-      if (event === "SIGNED_IN" && pendingVerifiedRef.current) {
-        pendingVerifiedRef.current = false;
-        // supabase.auth.signOut() peut réellement rejeter (aléa réseau — voir
-        // le même correctif sur handleSignOut plus bas) : sans ce .catch,
-        // l'écran "email vérifié, entre ton mot de passe" ne s'affichait
-        // alors jamais (setJustVerified jamais appelé), laissant la personne
-        // sur l'écran de connexion sans aucune explication après avoir
-        // cliqué le lien reçu par email.
-        supabase.auth.signOut().then(() => setJustVerified(true)).catch((e) => { console.error(e); setJustVerified(true); });
-        return;
+      // supabase-js émet INITIAL_SESSION (avec la session) AVANT SIGNED_IN : les
+      // deux doivent être retenus. N'intercepter que SIGNED_IN laissait charger
+      // le profil pendant la déconnexion : chargement sans fin après le clic sur
+      // « Confirmer mon adresse e-mail ».
+      if (pendingVerifiedRef.current) {
+        if (newSession?.user) {
+          if (!closingVerifiedSession) {
+            closingVerifiedSession = true;
+            // signOut() peut réellement échouer (aléa réseau, voir
+            // handleSignOut) : aucun SIGNED_OUT n'arrive alors, il faut quand
+            // même sortir de l'attente et afficher « Email vérifié ».
+            supabase.auth.signOut().catch((e) => console.error(e)).finally(() => {
+              pendingVerifiedRef.current = false;
+              setSession((current) => (current === undefined ? null : current));
+              setJustVerified(true);
+              navigate("/connexion");
+            });
+          }
+          return;
+        }
+        if (event === "INITIAL_SESSION") pendingVerifiedRef.current = false; // jeton refusé
       }
       // Bug corrigé : Supabase émet divers évènements sans aucune action de
       // l'utilisateur, pour le même compte déjà connu. TOKEN_REFRESHED
@@ -689,7 +704,7 @@ export default function App() {
       if (event === "PASSWORD_RECOVERY") setView("update-password");
     });
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- abonnement unique au montage
 
   // Système de mise à jour (voir src/lib/version.js, public/app-version.json)
   // — au démarrage, périodiquement (toutes les 30 min, jamais plus agressif
@@ -925,7 +940,11 @@ export default function App() {
       return;
     }
     if (PUBLIC_ONLY_PATHS.has(window.location.pathname)) navigate("/");
+    // Session perdue pendant le chargement : son résultat ne doit plus remplacer
+    // l'écran de connexion par une attente sans fin.
+    let stale = false;
     loadAll().then(() => {
+      if (stale) return;
       // Bug : la session de récupération de mot de passe (événement
       // PASSWORD_RECOVERY, voir plus haut) est une session Supabase valide
       // comme une autre — elle déclenche donc aussi cet effet. Sans cette
@@ -938,6 +957,7 @@ export default function App() {
       // à jour (onDone).
       setView((v) => (v === "update-password" ? v : "checking-profile"));
     });
+    return () => { stale = true; };
   }, [session, loadAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Délai de « Supprimer pour tout le monde » (app_config.message_delete_window_minutes, SQL-27) :
