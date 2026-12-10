@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, act, waitFor, fireEvent, configure } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // Audit réseau (6 oct. 2026) : posts, commentaires et lignes post_media sont
@@ -40,6 +40,10 @@ vi.mock("../../supabaseClient", () => ({
 }));
 
 import PostsFeed from "./PostsFeed";
+
+// Sous machine chargée (suite complète, plusieurs sessions), les 4 s par défaut de waitFor étaient dépassées et ces
+// tests échouaient par intermittence (10/12) alors qu'ils passent seuls. Délai élargi pour ce fichier seulement.
+configure({ asyncUtilTimeout: 15000 });
 
 function makeDb() {
   const state = {
