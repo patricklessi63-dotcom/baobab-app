@@ -1043,7 +1043,7 @@ Ces réglages vivent dans les tableaux de bord : la CLI ne peut pas les lire. **
       liste blanche `beta_testers` de `supabase-beta-access.sql` et répond « Baobab est en beta privée sur invitation »).
       Test sans tableau de bord : tenter une inscription avec une adresse **non** listée. Indice SQL (le hook a-t-il
       déjà servi ?) : `select count(*) as invites, count(used_at) as utilises from beta_testers;`
-- [ ] **E-mails (SMTP)** : *10 déc. : SMTP personnalisé activé (Resend, `noreply@baobab-app.ca`) et hook de bêta affiché désactivé (lu dans le tableau de bord) ; **envoi réel non testé**.* d'après la documentation de Supabase, le service d'e-mail intégré est prévu pour des tests (très
+- [x] **E-mails (SMTP)** : *10 déc. : SMTP personnalisé activé (Resend, `noreply@baobab-app.ca`) et hook de bêta affiché désactivé (lu dans le tableau de bord) ; e-mail de confirmation d'inscription **reçu** et message à `support@baobab-app.ca` **reçu** (essais du propriétaire).* d'après la documentation de Supabase, le service d'e-mail intégré est prévu pour des tests (très
       limité en volume et en destinataires) et ne convient pas à un lancement public. Configure un SMTP personnalisé
       (Authentication > Emails / SMTP Settings) avec un expéditeur de ton domaine. **[À VÉRIFIER]** dans le tableau de bord ; test = inscription avec une adresse extérieure à ton équipe.
 - [x] **Site URL** : `https://www.baobab-app.ca` (réglé le 10 déc.). Le renvoi d'e-mail de confirmation

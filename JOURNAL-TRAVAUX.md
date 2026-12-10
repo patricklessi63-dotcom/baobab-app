@@ -14,7 +14,7 @@ propriété, suppressions définitives de données, autorisations sensibles.
 
 - DNS `baobab-app.ca` créé chez Cloudflare ; `www` en 200, apex en 308 ; Vercel « Valid Configuration ».
 - Supabase : Site URL `https://www.baobab-app.ca`, deux Redirect URLs ajoutées. Lu sans modifier : SMTP Resend activé, hook de bêta désactivé.
-- Cloudflare Email Routing : `support@baobab-app.ca` redirigée vers le propriétaire (réception réelle **non testée**).
+- Cloudflare Email Routing : `support@baobab-app.ca` redirigée vers le propriétaire (réception **confirmée par le propriétaire**, de même que l'e-mail de confirmation d'inscription).
 - Dépôt : origine officielle basculée (site, sitemap, liens profonds, iOS), `supportEmail` renseigné ; 2984 tests verts, lint 0 erreur, build OK.
 - À noter : Supabase annonce une maintenance le **15 décembre de 9 h 15 à 10 h 15**, jour du lancement.
 
