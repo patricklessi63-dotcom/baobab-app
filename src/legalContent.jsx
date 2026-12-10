@@ -1,6 +1,6 @@
 import React from "react";
 import ContactInfo from "./components/ContactInfo";
-import { OPERATOR_NAME } from "./lib/contact";
+import { OPERATOR_NAME, SUPPORT_EMAIL } from "./lib/contact";
 
 // Contenu juridique de Baobab.
 // Rédigé pour s'aligner sur les standards internationaux courants en matière de
@@ -16,7 +16,7 @@ import { OPERATOR_NAME } from "./lib/contact";
 // et les durées ci-dessous sont celles qu'on lit dans le code / le SQL.
 // Quand le texte change, mettre à jour LAST_UPDATE (un test vérifie son format).
 
-export const LAST_UPDATE = "7 octobre 2026";
+export const LAST_UPDATE = "10 décembre 2026";
 
 // Durées réellement appliquées par le code / le SQL (le test legalContent.test.jsx
 // les recoupe avec les fichiers sources — ne les changer qu'avec eux) :
@@ -25,6 +25,16 @@ export const LAST_UPDATE = "7 octobre 2026";
 //  - notifications : supabase-cleanup-old-notifications.sql (90 jours)
 //  - rapports d'erreurs techniques : supabase-client-errors.sql (30 jours)
 export const RETENTION = { storiesHours: 24, deletionGraceHours: 24, notificationsDays: 90, clientErrorsDays: 30 };
+
+// Responsable de la protection des renseignements personnels (Loi 25) : l'exploitant, titre confirmé par le propriétaire.
+export const PRIVACY_OFFICER_TITLE = "Fondateur de Baobab";
+
+// Adresse de recours pour les décisions de modération. Sans adresse configurée, aucune n'est inventée.
+function SupportAddress() {
+  return SUPPORT_EMAIL
+    ? <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Baobab — modération")}`} className="underline font-semibold" style={{ color: "#F2A33A" }}>{SUPPORT_EMAIL}</a>
+    : <>notre adresse de contact</>;
+}
 
 export function LegalSection({ title, children }) {
   return (
@@ -59,7 +69,7 @@ export function PrivacyPolicyContent() {
       </LegalSection>
 
       <LegalSection title="3. Finalités et base légale du traitement">
-        <p>Nous traitons vos données pour : fournir le service de mise en relation (exécution du contrat qui nous lie à vous), assurer la sécurité de la plateforme, modérer les contenus signalés et prévenir les abus (intérêt légitime), envoyer les notifications que vous avez activées, traiter votre abonnement Premium si vous en souscrivez un, et, lorsque la loi l'exige, sur la base de votre consentement explicite (par exemple pour la localisation ou des communications marketing facultatives).</p>
+        <p>Nous traitons vos données pour : fournir le service de mise en relation (exécution du contrat qui nous lie à vous), assurer la sécurité de la plateforme, modérer les contenus signalés, filtrer automatiquement les textes interdits (voir la section 12) et prévenir les abus (intérêt légitime), envoyer les notifications que vous avez activées, traiter votre abonnement Premium si vous en souscrivez un, et, lorsque la loi l'exige, sur la base de votre consentement explicite (par exemple pour la localisation ou des communications marketing facultatives).</p>
       </LegalSection>
 
       <LegalSection title="4. Partage des données">
@@ -73,7 +83,7 @@ export function PrivacyPolicyContent() {
       </LegalSection>
 
       <LegalSection title="6. Vos droits">
-        <p>Conformément au Règlement général sur la protection des données (RGPD) pour les résidents de l'Union européenne, et à la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE/PIPEDA) pour les résidents du Canada, vous disposez des droits suivants :</p>
+        <p>Conformément au Règlement général sur la protection des données (RGPD) pour les résidents de l'Union européenne, et à la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE/PIPEDA) pour les résidents du Canada, et à la Loi sur la protection des renseignements personnels dans le secteur privé (Loi 25) pour les résidents du Québec, vous disposez des droits suivants :</p>
         <p>• Droit d'accès à vos données personnelles.</p>
         <p>• Droit de rectification des données inexactes.</p>
         <p>• Droit à l'effacement (« droit à l'oubli »).</p>
@@ -105,8 +115,19 @@ export function PrivacyPolicyContent() {
         <p>Baobab n'utilise jamais le contenu de vos conversations privées pour entraîner un modèle d'IA, et ne le transmet à Anthropic que dans les cas décrits ci-dessus, à votre demande, pour générer la suggestion demandée.</p>
       </LegalSection>
 
-      <LegalSection title="12. Contact">
+      <LegalSection title="12. Modération automatique des textes">
+        <p>Pour protéger les membres, Baobab vérifie automatiquement certains textes au moment où vous les envoyez : messages privés, publications, commentaires, statuts, publications de communauté, textes de profil (nom, biographie, métier), et les titres, descriptions, lieux et règles des événements et des communautés. La vérification compare le texte à une liste de mots et d'expressions (insultes, racisme, homophobie, menaces, harcèlement). Elle se fait dans l'application puis sur nos serveurs, sans intelligence artificielle ni service de modération externe. Les images, les vidéos et les messages vocaux ne sont pas analysés automatiquement.</p>
+        <p>Résultat possible : un texte contenant un terme interdit est refusé. Un texte contenant un mot ambigu est accepté et, sauf s'il s'agit d'un message privé, placé dans une file de relecture humaine.</p>
+        <p>Ce que nous enregistrons quand un texte est refusé ou à relire : la date, le type de contenu, la catégorie, le terme détecté, une empreinte technique du texte et un extrait d'au plus 200 caractères. Pour un message privé, nous ne conservons ni le texte ni d'extrait. L'équipe de modération consulte ces enregistrements. Elle ne lit pas vos conversations privées ; elle peut toutefois examiner un élément qu'un membre lui signale.</p>
+        <p>Sanctions automatiques : seuls les refus certains et les cas confirmés par un modérateur sont comptés, sur les 365 derniers jours. À la date de cette politique, les quatre premières infractions donnent un avertissement ; la cinquième suspend le compte 24 heures ; le décompte continue, la dixième entraîne une nouvelle suspension et la quinzième le bannissement. Un même texte renvoyé dans les dix minutes ne compte qu'une fois.</p>
+        <p>Votre recours : une décision automatique peut être erronée. Vous pouvez contester une suspension depuis l'écran du compte suspendu ; un modérateur l'examine. Pour un avertissement, un bannissement, ou pour connaître les renseignements et les raisons à l'origine d'une décision, les faire corriger ou présenter vos observations, écrivez à <SupportAddress />. Une personne examine alors votre demande.</p>
+        <p>Conservation : les infractions et les sanctions sont conservées tant que votre compte existe, puis supprimées avec lui. Le journal des décisions de modération est conservé sans lien direct avec votre compte. En cas de bannissement, nous gardons une empreinte à sens unique (hachage) de votre adresse courriel, jamais l'adresse en clair, pour empêcher une réinscription, jusqu'à la levée du bannissement, même si le compte est supprimé.</p>
+        <p>Signalement d'images : une image signalée par plusieurs membres différents peut être masquée temporairement, en attendant la décision d'un modérateur.</p>
+      </LegalSection>
+
+      <LegalSection title="13. Contact">
         <p>Pour toute question relative à vos données personnelles ou pour exercer vos droits, contactez-nous. Vous disposez également du droit de déposer une plainte auprès de l'autorité de protection des données compétente (par exemple le Commissariat à la protection de la vie privée du Canada, ou la CNIL en France).</p>
+        {OPERATOR_NAME ? <p>Responsable de la protection des renseignements personnels : {OPERATOR_NAME}, {PRIVACY_OFFICER_TITLE}.</p> : null}
         <ContactInfo subject="Baobab — données personnelles" />
       </LegalSection>
     </div>
@@ -157,6 +178,7 @@ export function TermsOfServiceContent() {
         <p>Baobab applique une politique de tolérance zéro envers le contenu répréhensible et les comportements abusifs (haine, harcèlement, menaces, contenu sexuel explicite, exploitation ou mise en danger de personnes mineures, arnaques, usurpation d'identité).</p>
         <p>Vous pouvez signaler un profil, un message, une publication, un commentaire, un statut, une communauté, un événement ou une photo d'événement, en quelques touches, avec le bouton « Signaler » ou le menu de l'élément concerné. Vous pouvez aussi bloquer un membre : cette personne ne peut plus vous écrire ni voir votre profil, et vous ne voyez plus ses contenus.</p>
         <p>Notre équipe examine les signalements, en traitant en priorité ceux qui concernent une personne mineure suspectée et les arnaques. Nous visons à traiter les signalements dans un délai d'environ 24 heures, sans que ce délai constitue un engagement. Nous pouvons retirer un contenu, suspendre ou supprimer tout compte à notre discrétion raisonnable, avec ou sans préavis, et conserver les informations nécessaires pour faire respecter ces conditions ou répondre à une obligation légale.</p>
+        <p>Certains textes sont vérifiés automatiquement à l'envoi. Un texte interdit est refusé et compte comme une infraction. Sur 365 jours : avertissements pour les quatre premières, suspension de 24 heures à la cinquième puis à la dixième, bannissement à la quinzième. Vous pouvez contester une suspension dans l'application ou écrire à <SupportAddress /> pour toute décision. Le fonctionnement et les données conservées sont décrits dans la Politique de confidentialité.</p>
       </LegalSection>
 
       <LegalSection title="9. Abonnement Premium">

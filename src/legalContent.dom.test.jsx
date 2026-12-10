@@ -92,3 +92,34 @@ describe("textes légaux — exactitude vis-à-vis du code", () => {
     expect(link.getAttribute("href")).toBe("mailto:aide@example.org?subject=Baobab%20%E2%80%94%20test");
   });
 });
+
+describe("textes légaux — modération automatique (SQL-31)", () => {
+  const sql = read("supabase-moderation-text.sql");
+
+  it("les chiffres annoncés sont ceux du SQL (fenêtre, échelle, extrait, anti-répétition)", () => {
+    expect(sql).toContain("window_days int not null default 365");
+    expect(sql).toContain("warnings_before_suspension int not null default 4");
+    expect(sql).toContain("suspension_hours int not null default 24");
+    expect(sql).toContain("suspensions_before_ban int not null default 3");
+    expect(sql).toContain("char_length(excerpt) <= 200");
+    expect(sql).toContain("interval '10 minutes'");
+  });
+
+  it("la confidentialité décrit le filtre, ce qui est conservé et le recours ; aucun repère à remplir", () => {
+    const { container } = render(<PrivacyPolicyContent />);
+    const text = container.textContent;
+    expect(text).toContain("12. Modération automatique des textes");
+    expect(text).toContain("Pour un message privé, nous ne conservons ni le texte ni d'extrait");
+    expect(text).toContain("la quinzième le bannissement");
+    expect(text).toContain("support@baobab-app.ca");
+    expect(text).toContain("Fondateur de Baobab");
+    expect(text).toContain("13. Contact");
+    expect(text).not.toMatch(/\[ADRESSE\]|\[RESPONSABLE\]/);
+  });
+
+  it("les conditions d'utilisation annoncent les sanctions auxquelles le message de refus renvoie", () => {
+    const { container } = render(<TermsOfServiceContent />);
+    expect(container.textContent).toContain("bannissement à la quinzième");
+    expect(container.textContent).toContain("support@baobab-app.ca");
+  });
+});
