@@ -40,7 +40,7 @@ dizaine d'appels HTTP sans identifiant (sondes).
 4. [Étape 0 — le bilan en lecture seule](#4-étape-0--le-bilan-en-lecture-seule-à-lancer-en-premier)
 5. [Ordre d'exécution du SQL (fiches)](#5-ordre-dexécution-du-sql-fiches)
 6. [Conflits entre fichiers et pièges d'ordre](#6-conflits-entre-fichiers-et-pièges-dordre)
-7. [Inventaire des 140 fichiers SQL](#7-inventaire-des-140-fichiers-sql)
+7. [Inventaire des 145 fichiers SQL](#7-inventaire-des-145-fichiers-sql)
 8. [Edge functions](#8-edge-functions)
 9. [Réglages manuels hors code](#9-réglages-manuels-hors-code)
 10. [Décisions du propriétaire](#10-décisions-du-propriétaire)
@@ -649,6 +649,25 @@ Prérequis communs, **tous satisfaits d'après le bilan** (à confirmer lignes C
 - [x] **SQL-34 — `supabase-client-errors-rate-limit-v2-fix.sql`** (livré le 04/11/2026, **EXÉCUTÉ en production le 04/11/2026** (accord explicite du propriétaire, sans sauvegarde ; vérifié en lecture seule : fonction v2 active, déclencheur présent, `anon` sans droit d'exécution, policy inchangée, 1 ligne / 64 ko)) : affine SQL-28 (déjà exécuté) après la revue croisée du 04/11 : dédoublonnage silencieux d'une même erreur sur 10 minutes, plafonds séparés anonymes / connectés (20/min · 500/jour et 120/min · 5 000/jour), plafond de taille 100 Mo à la place de « 3 000 lignes au total ». *Additif : `create or replace` d'une fonction ; retour arrière = rejouer `supabase-client-errors-rate-limit-fix.sql`.* À exécuter avec ton autorisation explicite.
 - [x] **SQL-24 — `supabase-age-refresh-cron.sql`** (livré le 01/11/2026, **déclaré exécuté le 1er nov.**, §2.1) : `profiles.age` n’est écrit qu’une fois (inscription ou modification du profil) et rien ne le fait vieillir ; c’est pourtant ce nombre que voient les autres membres. Constaté en production le 01/11 : 1 profil sur 5 avait un âge périmé. Ajoute la fonction `refresh_profile_ages()` (aucun droit pour `anon`/`authenticated`) et la tâche pg_cron `baobab-refresh-profile-ages` (09:00 UTC, tous les jours), puis corrige immédiatement les âges déjà périmés. *Additif, aucune règle modifiée.* Contrôles et retour arrière : en-tête du fichier. Validé sur schéma factice PGlite (`src/native/ageRefresh.test.js`).
 
+#### SQL-47 et SQL-48 — validation de l'inscription (livrés le 10/12/2026, NON exécutés)
+- [ ] **SQL-47 — `supabase-signup-validation-1-reference.sql`** puis [ ] **SQL-48 — `supabase-signup-validation-2-rules.sql`**.
+- **Change** : SQL-47 crée les listes de référence (13 provinces et territoires, 32 209 lieux, 250 pays, choix proposés),
+  illisibles par les clients. SQL-48 ajoute le déclencheur `trg_validate_profile_signup` sur `profiles` : un
+  utilisateur de l'application ne peut plus enregistrer une province, une ville, un pays, un nom, une date de naissance
+  ou un choix incohérent, ni terminer une inscription incomplète. Seules les valeurs **modifiées** sont contrôlées : les
+  comptes existants restent valides.
+- **Avant** : (1) l'application à jour est en ligne sur le site (sinon les anciens champs à texte libre reçoivent des
+  refus) ; (2) les applications natives déjà construites gardent l'ancien formulaire : les reconstruire d'abord.
+- **Risque** : *additif* (4 tables, 2 fonctions, 1 déclencheur).
+- **Exécuter** : dans l'ordre 47 puis 48. Le fichier 47 pèse environ 430 Ko : si l'éditeur SQL le refuse,
+  `npx supabase db query --linked --file supabase-signup-validation-1-reference.sql`.
+- **Après** : `select (select count(*) from geo_provinces), (select count(*) from geo_places), (select count(*) from geo_countries);`
+  attendu `13, 32209, 250` ; puis une inscription d'essai complète.
+- **Annuler** : `supabase-signup-validation-rollback.sql` (aucune donnée de profil modifiée).
+- **Limites** : un lieu absent de la liste officielle bloque l'inscription (la personne doit écrire au support) ; la
+  longueur et la composition du mot de passe se règlent dans Supabase > Authentication > Sign In / Providers > Email (case du §9.1 :
+  8 caractères minimum, minuscules, majuscules et chiffres). Données : script `scripts/gen-signup-validation.mjs`.
+
 ### Fichiers à NE PAS exécuter (récapitulatif)
 Tous ceux des catégories A, C et D du §7, `supabase-accept-event-invitation-membership-check-fix.sql` (remplacé par SQL-14), et — sauf choix contraire expliqué en SQL-10 — `supabase-community-orphan-guard-fix.sql`, `supabase-community-role-change-orphan-fix.sql`, `supabase-community-invite-block-bypass-fix.sql`.
 
@@ -724,7 +743,7 @@ redéfinis plusieurs fois. Quand deux fichiers redéfinissent la même chose, **
 
 ---
 
-## 7. Inventaire des 142 fichiers SQL
+## 7. Inventaire des 145 fichiers SQL
 
 Légende des catégories : **A** = en prod (prouvé) ; **B** = à exécuter ; **C** = socle d'août, supposé en prod, à
 vérifier par le bilan ; **D** = obsolète ou outil manuel, ne pas exécuter. « Modifié » = date du dernier commit.
@@ -786,7 +805,7 @@ Exécutés avec le script consolidé le **9 sept 2026** (le correctif d'ordre le
 | `supabase-combined-supersede-order-regression-fix.sql` | 09/09 | Rétablit l'état final correct de 3 objets écrasés par l'ordre du COMBINED. | Exécuté le 10 sept ; aussi inclus en dernière section du COMBINED. |
 | `supabase-story-reactions-emoji-check-fix.sql` | 04/11 | Remplace la contrainte `story_reactions_emoji_check` (émojis abîmés en production : toute réaction à un statut était refusée, erreur 23514). | SQL-26. **Exécuté en production le 04/11/2026** (avec accord explicite, lecture avant / après, essai d'insertion annulé). Défaut documenté : ne jamais coller d'émojis en clair dans un éditeur SQL. |
 
-### Catégorie B — livrés, NON exécutés : à exécuter (38 fichiers)
+### Catégorie B — livrés, NON exécutés : à exécuter (40 fichiers)
 
 Ordre et fiches : §5. Tous postérieurs à l'exécution du COMBINED, aucun mentionné comme exécuté dans `DEPLOIEMENT.md` (le bilan §4 le confirme ou l'infirme).
 
@@ -839,6 +858,8 @@ Ordre et fiches : §5. Tous postérieurs à l'exécution du COMBINED, aucun ment
 | `supabase-post-reactions.sql` | 04/11 | Réactions multiples sur le fil général : colonne `emoji` sur `post_likes` (6 réactions, une par personne), policy UPDATE avec gardes d'état de compte et de blocage. Les likes existants deviennent des cœurs. | SQL-32. **EXÉCUTÉ en production le 05/11/2026** (accord explicite du propriétaire, sans sauvegarde ; contrôles en lecture seule après exécution : voir la section « Exécution en production » de MODERATION.md / ACTUALITES.md). Additif, entièrement ASCII, retour arrière en pied de fichier. Sans lui, le fil marche comme avant (cœur seul). Validé sur PGlite avec RLS (`src/native/postReactions.test.js`). |
 | `supabase-post-threads-mentions.sql` | 04/11 | Fil général : réponses aux commentaires (`post_comments.parent_id`, un niveau), mentions `@` (`mentions` jsonb, 5 au plus), notifications `post_mention` et `comment_replied` (aucune entre personnes qui se sont bloquées), ajout des deux types à `notifications_type_check` SANS recopier sa liste. | SQL-33. **EXÉCUTÉ en production le 05/11/2026** (accord explicite du propriétaire, sans sauvegarde ; contrôles en lecture seule après exécution : voir la section « Exécution en production » de MODERATION.md / ACTUALITES.md). Additif, entièrement ASCII, retour arrière en pied de fichier. Sans lui, les commentaires restent à plat. Validé sur PGlite (`src/native/postThreads.test.js`). |
 | `supabase-post-comment-likes.sql` | 05/11 | Fil général : « j'aime » sur les commentaires (`post_comment_likes`, un par personne, gardes de compte et de blocage) + notification `comment_liked` ajoutée à `notifications_type_check` SANS recopier sa liste. | SQL-35. **EXÉCUTÉ en production le 05/11/2026** (accord explicite du propriétaire, sans sauvegarde ; contrôles en lecture seule après exécution : voir la section « Exécution en production » de MODERATION.md / ACTUALITES.md). Additif, entièrement ASCII, retour arrière en pied de fichier. Sans lui, le bouton n'apparaît pas. Validé sur PGlite avec RLS (`src/native/postCommentLikes.test.js`). |
+| `supabase-signup-validation-1-reference.sql` | 10/12 | Listes de référence de l'inscription : provinces, lieux et pays officiels, choix proposés (illisibles par les clients). | SQL-47. NON exécuté. Généré par `scripts/gen-signup-validation.mjs` (ne pas modifier à la main). |
+| `supabase-signup-validation-2-rules.sql` | 10/12 | Déclencheur sur profiles : refuse les informations incohérentes et la finalisation d'une inscription incomplète. | SQL-48. NON exécuté. Après le déploiement de l'application et après SQL-47. |
 
 ### Catégorie C — socle d'août (60 fichiers) : supposé en prod, À VÉRIFIER
 
@@ -907,7 +928,7 @@ Antérieurs au COMBINED et absents de celui-ci ; l'application tourne en bêta d
 | `supabase-stories-media.sql` | 16/08 | Photo/vidéo dans les statuts. |  |
 | `supabase-unlike.sql` | 18/08 | Retirer un like avant match. |  |
 
-### Catégorie D — obsolètes ou outils manuels (6 fichiers) : ne pas exécuter
+### Catégorie D — obsolètes ou outils manuels (7 fichiers) : ne pas exécuter
 
 | Fichier | Modifié | Rôle | Remarque |
 | --- | --- | --- | --- |
@@ -917,6 +938,7 @@ Antérieurs au COMBINED et absents de celui-ci ; l'application tourne en bêta d
 | `supabase-cleanup-test-data.sql` | 21/08 | Outil manuel pour supprimer des comptes de test. | DESTRUCTIF : n'exécuter qu'en connaissance de cause, jamais en production réelle. |
 | `supabase-beta-dashboard.sql` | 21/08 | Requêtes de statistiques de la bêta (lecture seule). | Outil de consultation, pas une migration. |
 | `supabase-moderation-text-rollback.sql` | 04/11 | Retour arrière de SQL-31 (coupure douce, retrait des déclencheurs, suppression complète commentée). | Outil manuel, ne pas exécuter sans avoir lu `MODERATION.md` §4. |
+| `supabase-signup-validation-rollback.sql` | 10/12 | Retour arrière de SQL-47 et SQL-48. | Outil manuel, ne pas exécuter sauf pour annuler la validation. |
 
 Total : 47 + 28 + 60 + 6 = 141 fichiers.
 
@@ -1056,6 +1078,7 @@ Ces réglages vivent dans les tableaux de bord : la CLI ne peut pas les lire. **
 - [ ] **CAPTCHA (Authentication > Attack Protection)** : **NE PAS l'activer** tant que le site ne transmet pas de jeton CAPTCHA : `grep` du code
       (`captcha`, `turnstile`, `hcaptcha`) = aucune occurrence ; l'activer côté Supabase casserait l'inscription et la connexion.
 - [ ] **Limites de débit (Authentication > Rate Limits)** : relis les valeurs affichées (inscriptions et e-mails par heure) ; elles plafonnent l'afflux le jour J.
+- [ ] **Règles du mot de passe** (Authentication > Sign In / Providers > Email) : longueur minimale **8**, exiger **minuscules, majuscules et chiffres**. Le formulaire les exige déjà ; sans ce réglage, un appel direct à l'API peut créer un compte avec un mot de passe plus faible.
 - [ ] **Protection contre les mots de passe divulgués** (« Leaked password protection ») : activée si ton offre la propose (selon l'offre) ; le site impose déjà 8 caractères minimum (`minLength={8}`).
 - [ ] **Durée de session/JWT** : laisser la valeur par défaut (le code compte sur le rafraîchissement automatique).
 

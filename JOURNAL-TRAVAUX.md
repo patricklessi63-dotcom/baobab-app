@@ -68,6 +68,12 @@ Ces actions ne peuvent pas être faites par une session : il faut une interventi
 
 ### 10 décembre 2026
 
+- **Validation de l'inscription** (session `local_7be71343…`, accord du propriétaire « Oui, vas-y »). Province en liste (10 + 3), ville vérifiée dans la
+  province, pays en liste, prénom/nom, date de naissance et courriel contrôlés à la saisie ; « Modifier mon profil » suit les mêmes règles ; adresse déjà
+  inscrite : même écran qu'une adresse nouvelle (corrige l'annonce d'un « nouveau code » jamais envoyé). Données : Base de données toponymiques du Canada
+  (Ressources naturelles Canada, licence du gouvernement ouvert) et iso3166.tab (IANA). SQL-47/48 **livrés, NON exécutés** (`LANCEMENT.md`).
+  Aucun champ téléphone, code postal, adresse ou genre ajouté. **Pas encore sur `main`.**
+
 - **Après le contrôle (même jour)**. Texte de modération **publié** avec l’accord du propriétaire (`local_f49a575b…`, `fbf3e48`, politique §12 et conditions §8,
   vérifié en ligne sur www.baobab-app.ca) ; adresse de support et domaine publiés, courriel d’inscription reçu (essais du propriétaire, `9d58f78`) ; fonction
   `delete-account` supprimée (accord du propriétaire, `4a55c88`). Revue des « Un souci, une idée ? » programmée (tâche `baobab-revue-retours`, 18 h, rien sans accord) ;
