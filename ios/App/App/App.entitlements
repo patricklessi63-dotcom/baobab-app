@@ -10,7 +10,7 @@
 	     et apple-app-site-association doit y être servi (public/.well-known/). -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:baobab-app-zeta.vercel.app</string>
+		<string>applinks:www.baobab-app.ca</string>
 	</array>
 </dict>
 </plist>

@@ -10,6 +10,14 @@ améliorer, tester et déployer sans validation individuelle pour les opération
 Restent soumis à son accord explicite : opérations financières, achats, abonnements payants, changements de
 propriété, suppressions définitives de données, autorisations sensibles.
 
+## 10 décembre — domaine officiel et contact (accord du propriétaire, session « friendly-gould »)
+
+- DNS `baobab-app.ca` créé chez Cloudflare ; `www` en 200, apex en 308 ; Vercel « Valid Configuration ».
+- Supabase : Site URL `https://www.baobab-app.ca`, deux Redirect URLs ajoutées. Lu sans modifier : SMTP Resend activé, hook de bêta désactivé.
+- Cloudflare Email Routing : `support@baobab-app.ca` redirigée vers le propriétaire (réception réelle **non testée**).
+- Dépôt : origine officielle basculée (site, sitemap, liens profonds, iOS), `supportEmail` renseigné ; 2984 tests verts, lint 0 erreur, build OK.
+- À noter : Supabase annonce une maintenance le **15 décembre de 9 h 15 à 10 h 15**, jour du lancement.
+
 ## Coordination
 
 - **Responsable de coordination** : session « Fix remove_community_member » (`local_c5b0c767…`). Elle tient ce

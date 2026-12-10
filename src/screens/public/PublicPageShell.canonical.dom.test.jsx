@@ -11,7 +11,7 @@ describe("PublicPageShell — canonical", () => {
   beforeEach(() => {
     link = document.createElement("link");
     link.setAttribute("rel", "canonical");
-    link.setAttribute("href", "https://baobab-app-zeta.vercel.app/");
+    link.setAttribute("href", "https://www.baobab-app.ca/");
     document.head.appendChild(link);
     window.history.pushState({}, "", "/conditions");
   });
@@ -23,9 +23,9 @@ describe("PublicPageShell — canonical", () => {
 
   it("pointe le canonical vers la page courante puis restaure l'original", () => {
     const { unmount } = render(<PublicPageShell title="Conditions d'utilisation" navigate={() => {}}>x</PublicPageShell>);
-    expect(link.getAttribute("href")).toBe("https://baobab-app-zeta.vercel.app/conditions");
+    expect(link.getAttribute("href")).toBe("https://www.baobab-app.ca/conditions");
     unmount();
-    expect(link.getAttribute("href")).toBe("https://baobab-app-zeta.vercel.app/");
+    expect(link.getAttribute("href")).toBe("https://www.baobab-app.ca/");
   });
 
   it("ne plante pas sans balise canonical", () => {

@@ -7,7 +7,7 @@ import { render, screen, act, waitFor } from "@testing-library/react";
 // réinitialisation de mot de passe ouvert dans l'app.
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
-const ORIGIN = "https://baobab-app-zeta.vercel.app";
+const ORIGIN = "https://www.baobab-app.ca";
 
 const mocks = vi.hoisted(() => ({
   native: true,
@@ -138,7 +138,7 @@ describe("App native — destinations des liens et des notifications", () => {
     ["id invalide", `${ORIGIN}/event/pas-un-uuid`],
     ["chemin inconnu", `${ORIGIN}/admin/${UUID}`],
     ["schéma javascript", "javascript:alert(1)"],
-    ["domaine@evil", `https://baobab-app-zeta.vercel.app@evil.example/event/${UUID}`],
+    ["domaine@evil", `https://www.baobab-app.ca@evil.example/event/${UUID}`],
   ])("lien invalide ou malveillant (%s) : ignoré, rien n'est ouvert, aucune erreur", async (_l, url) => {
     await mountLoggedIn();
     act(() => mocks.urlHandlers[0](url));

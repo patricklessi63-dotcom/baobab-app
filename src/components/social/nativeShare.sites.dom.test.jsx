@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 // lien PUBLIC ; sur le web : code d'origine, plugin jamais chargé. Les cartes d'événement
 // (shareCard / buildEventShareMeta) sont des partages DANS l'app (conversation, fil) : non concernées.
 
-const ORIGIN = "https://baobab-app-zeta.vercel.app";
+const ORIGIN = "https://www.baobab-app.ca";
 
 const mocks = vi.hoisted(() => ({
   native: true,

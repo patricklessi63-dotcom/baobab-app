@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseDeepLink, parseAuthLink } from "./deepLinks";
 
-const ORIGIN = "https://baobab-app-zeta.vercel.app";
+const ORIGIN = "https://www.baobab-app.ca";
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
 
 describe("parseDeepLink — liens valides", () => {
@@ -22,14 +22,14 @@ describe("parseDeepLink — liens valides", () => {
 describe("parseDeepLink — refus (liste blanche stricte)", () => {
   const refused = {
     "autre domaine": `https://evil.example/event/${UUID}`,
-    "sous-domaine": `https://x.baobab-app-zeta.vercel.app/event/${UUID}`,
-    "domaine préfixé": `https://baobab-app-zeta.vercel.app.evil.example/event/${UUID}`,
-    "schéma http": `http://baobab-app-zeta.vercel.app/event/${UUID}`,
+    "sous-domaine": `https://x.www.baobab-app.ca/event/${UUID}`,
+    "domaine préfixé": `https://www.baobab-app.ca.evil.example/event/${UUID}`,
+    "schéma http": `http://www.baobab-app.ca/event/${UUID}`,
     "schéma personnalisé": `baobab://event/${UUID}`,
     "javascript:": "javascript:alert(1)",
     "data:": "data:text/html,<script>alert(1)</script>",
-    "nom d'utilisateur dans l'URL": `https://baobab-app-zeta.vercel.app@evil.example/event/${UUID}`,
-    "identifiant d'utilisateur + mot de passe": `https://a:b@baobab-app-zeta.vercel.app/event/${UUID}`,
+    "nom d'utilisateur dans l'URL": `https://www.baobab-app.ca@evil.example/event/${UUID}`,
+    "identifiant d'utilisateur + mot de passe": `https://a:b@www.baobab-app.ca/event/${UUID}`,
     "relatif protocole (//)": `//evil.example/event/${UUID}`,
     "relatif avec antislash": `/\\evil.example/event/${UUID}`,
     "id non uuid": `${ORIGIN}/event/42`,
@@ -91,7 +91,7 @@ describe("parseAuthLink", () => {
   });
 
   it("n'accepte que le domaine public (https://domaine@evil et autres)", () => {
-    expect(parseAuthLink(`https://baobab-app-zeta.vercel.app@evil.example/?verified=1`, ORIGIN)).toBeNull();
+    expect(parseAuthLink(`https://www.baobab-app.ca@evil.example/?verified=1`, ORIGIN)).toBeNull();
     expect(parseAuthLink(null, ORIGIN)).toBeNull();
     expect(parseAuthLink("x".repeat(9000), ORIGIN)).toBeNull();
   });

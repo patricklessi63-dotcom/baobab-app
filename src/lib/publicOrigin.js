@@ -23,7 +23,7 @@ function clean(origin) {
 }
 
 export const PUBLIC_WEB_ORIGIN =
-  clean(import.meta.env?.VITE_PUBLIC_WEB_ORIGIN) || clean(config.origin) || "https://baobab-app-zeta.vercel.app";
+  clean(import.meta.env?.VITE_PUBLIC_WEB_ORIGIN) || clean(config.origin) || "https://www.baobab-app.ca";
 
 export const PUBLIC_WEB_HOST = new URL(PUBLIC_WEB_ORIGIN).host;
 

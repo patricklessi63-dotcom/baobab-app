@@ -154,11 +154,11 @@ describe("manifest et index.html", () => {
     for (const m of html.matchAll(/<meta[^>]+(?:og:image|twitter:image)"[^>]*content="([^"]+)"/g)) refs.push(m[1]);
     expect(refs.length).toBeGreaterThanOrEqual(6);
     for (const r of refs) {
-      const rel = "public/" + r.replace(/^https:\/\/baobab-app-zeta\.vercel\.app\//, "").replace(/^\//, "");
+      const rel = "public/" + r.replace(/^https:\/\/www\.baobab-app\.ca\//, "").replace(/^\//, "");
       expect(fs.existsSync(R(rel)), `${r} -> ${rel}`).toBe(true);
     }
     expect(html).toMatch(/rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/);
-    expect(html).toMatch(/og:image" content="https:\/\/baobab-app-zeta\.vercel\.app\/og-baobab\.png"/);
+    expect(html).toMatch(/og:image" content="https:\/\/www\.baobab-app\.ca\/og-baobab\.png"/);
     expect(html).toMatch(/twitter:card" content="summary_large_image"/);
   });
 });

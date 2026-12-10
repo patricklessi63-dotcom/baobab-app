@@ -81,8 +81,8 @@ Classées par urgence (pas forcément dans l'ordre d'exécution : celui-ci est a
    (SQL-5) : sans cette table, aucune erreur du site n'est rapportée.
 7. **Ne pas abaisser « Max rows » sous 1000** (Supabase > Settings > API). Le site pagine par 1000 ; en dessous,
    les listes s'arrêtent en silence après la première page (§9.2).
-8. **Renseigner `src/config/contact.json`** (adresse de support et nom de l'exploitant) et trancher le domaine :
-   `baobab-app.ca` est attaché à Vercel **mais son DNS ne résout pas** (§9.5). Redéployer le site ensuite.
+8. ~~**Renseigner `src/config/contact.json` et trancher le domaine**~~ **FAIT le 10 décembre 2026** : adresse officielle
+   `https://www.baobab-app.ca` (DNS configuré, Vercel « Valid Configuration »), support `support@baobab-app.ca`.
 9. **Trancher Premium/IA avant d'ouvrir** : les secrets Stripe et `ANTHROPIC_API_KEY` ne sont **pas** posés ;
    les boutons « Devenir Premium » et « Améliorer mon texte » échouent poliment (§10, décisions 13 à 15).
 10. ~~**Examiner puis supprimer la fonction fantôme `delete-account`**~~ **FAIT le 10 décembre 2026.** Constat d’origine : (en ligne depuis le 17 août, absente du
@@ -122,6 +122,7 @@ Classées par urgence (pas forcément dans l'ordre d'exécution : celui-ci est a
 | Variables d'environnement Vercel (production) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` présentes | `vercel env ls` du 8 oct. (aucune autre variable ; `VITE_PUBLIC_WEB_ORIGIN` facultative, absente) |
 | Site web | En ligne : `https://baobab-app-zeta.vercel.app` répond 200 ; `/.well-known/assetlinks.json` répond 200 (mais contient encore un texte à remplacer) | sondes du 8 oct. |
 | Domaine `baobab-app.ca` | Ajouté à Vercel le 22 août, **DNS non configuré** : « Could not resolve host » ; Vercel affiche « domain is not configured properly » | `vercel domains inspect baobab-app.ca`, résolution DNS du 8 oct. |
+| Domaine, **mise à jour du 10 déc.** | DNS créé chez Cloudflare (`@` et `www`, sans proxy) ; `www.baobab-app.ca` répond 200, `baobab-app.ca` y redirige (308) ; routage e-mail `support@` actif | `curl`, page Domains de Vercel, `nslookup -type=mx` |
 | Intégration continue GitHub (`ci.yml`) | Vert d'après `MOBILE.md` (commit `ae0ec5f`) ; les builds natifs (`android-build.yml`, `ios-build.yml`) n'ont **jamais été lancés** | `MOBILE.md` ; non revérifié le 8 oct. (je ne touche pas aux identifiants GitHub) |
 | **Sauvegarde / PITR** | **AUCUNE sauvegarde restaurable constatée le 1er novembre 2026** : `supabase backups list` renvoie `pitr_enabled=false` et `backups=[]` (aucune sauvegarde quotidienne listée). **Critère GO « sauvegarde/PITR confirmée » (O1) NON rempli.** Aucun SQL de production ne doit être joué tant que le propriétaire n'a pas décidé (§9.4). | Constat d'une autre session de travail du propriétaire, en lecture seule, le 1er nov. ; **non revérifié par l'assistant de l'audit** |
 | Réglages du tableau de bord Supabase (Auth, SMTP, Max rows…) | **Inconnus** : non lisibles par la CLI | §9 : à vérifier à la main |
@@ -1042,12 +1043,12 @@ Ces réglages vivent dans les tableaux de bord : la CLI ne peut pas les lire. **
       liste blanche `beta_testers` de `supabase-beta-access.sql` et répond « Baobab est en beta privée sur invitation »).
       Test sans tableau de bord : tenter une inscription avec une adresse **non** listée. Indice SQL (le hook a-t-il
       déjà servi ?) : `select count(*) as invites, count(used_at) as utilises from beta_testers;`
-- [ ] **E-mails (SMTP)** : d'après la documentation de Supabase, le service d'e-mail intégré est prévu pour des tests (très
+- [ ] **E-mails (SMTP)** : *10 déc. : SMTP personnalisé activé (Resend, `noreply@baobab-app.ca`) et hook de bêta affiché désactivé (lu dans le tableau de bord) ; **envoi réel non testé**.* d'après la documentation de Supabase, le service d'e-mail intégré est prévu pour des tests (très
       limité en volume et en destinataires) et ne convient pas à un lancement public. Configure un SMTP personnalisé
       (Authentication > Emails / SMTP Settings) avec un expéditeur de ton domaine. **[À VÉRIFIER]** dans le tableau de bord ; test = inscription avec une adresse extérieure à ton équipe.
-- [ ] **Site URL** : l'origine publique finale (aujourd'hui `https://baobab-app-zeta.vercel.app`). Le renvoi d'e-mail de confirmation
+- [x] **Site URL** : `https://www.baobab-app.ca` (réglé le 10 déc.). Le renvoi d'e-mail de confirmation
       retombe dessus si l'URL de redirection est absente (commentaire de `src/Auth.jsx`).
-- [ ] **Redirect URLs** : ajouter, pour chaque origine publique utilisée (domaine final **et** `vercel.app` tant qu'il sert) :
+- [x] **Redirect URLs** : *10 déc. : `https://www.baobab-app.ca/**` et `https://baobab-app.ca/**` ajoutées ; `vercel.app` et `localhost` conservées.* ajouter, pour chaque origine publique utilisée (domaine final **et** `vercel.app` tant qu'il sert) :
       `<origine>/?verified=1` et `<origine>/update-password` (ce sont exactement les deux adresses construites par `src/Auth.jsx`).
       Les apps natives réutilisent le domaine public (`linkOrigin()`), donc rien d'autre à ajouter pour elles.
 - [ ] **Confirm email** (Authentication > Providers > Email) : activé (le code attend le flux de confirmation et le marqueur `?verified=1`).
@@ -1089,17 +1090,13 @@ Ces réglages vivent dans les tableaux de bord : la CLI ne peut pas les lire. **
 - [ ] **Variables d'environnement de production** (Vercel > Project > Settings > Environment Variables) : `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
       `VITE_VAPID_PUBLIC_KEY` — **présentes [PROUVÉ, `vercel env ls` du 8 oct.]**. Autre variable lue par le code : `VITE_PUBLIC_WEB_ORIGIN` (facultative,
       surcharge l'origine publique ; absente). Aucune autre variable `VITE_*` n'existe dans `src/`, `index.html` ou `vite.config.js`.
-- [ ] **Domaine personnalisé** : `baobab-app.ca` et `www.baobab-app.ca` sont rattachés au projet Vercel mais **le DNS ne résout pas** (Vercel :
-      « This domain is not configured properly »). Le domaine est géré chez Cloudflare (serveurs de noms `ainsley`/`craig.ns.cloudflare.com`). Ouvre
-      Vercel > Project > Settings > Domains : l'écran indique les enregistrements DNS exacts à créer chez Cloudflare. Attends que Vercel affiche « Valid Configuration ».
-- [ ] **Si le domaine devient l'adresse officielle**, changer ensemble (puis un seul push) : `src/config/publicOrigin.json` ; les URL absolues
+- [x] **Domaine personnalisé** (10 déc.) : `www.baobab-app.ca` en production, `baobab-app.ca` redirigé ; DNS chez Cloudflare (CNAME vers Vercel, « DNS uniquement »).
+- [x] **Si le domaine devient l'adresse officielle** (*fait le 10 déc. dans le dépôt et dans Supabase ; restent `SITE_URL` quand Stripe sera configuré et les valeurs de `.well-known`*), changer ensemble (puis un seul push) : `src/config/publicOrigin.json` ; les URL absolues
       de `index.html` (`canonical`, `og:url`, `og:image`), `public/robots.txt`, `public/sitemap.xml` ; Supabase Site URL + Redirect URLs (§9.1) ;
       `SITE_URL` (Stripe, §8.2) ; `public/.well-known/*` (apps natives). **Aucun test ne vérifie `index.html`, `robots.txt` ni `sitemap.xml`** : après le
       changement, cherche `baobab-app-zeta` dans le dépôt (hors fichiers de test) pour ne rien oublier. La CSP de `vercel.json`
       n'a pas à changer (elle ne mentionne que `*.supabase.co`).
-- [ ] **`src/config/contact.json`** : actuellement `{ "supportEmail": "", "operatorName": "" }` **[PROUVÉ]**. Tant que c'est vide, les pages
-      Confidentialité/Conditions/Suppression n'affichent aucune adresse. Renseigner une adresse **dédiée** (pas ton adresse personnelle publique)
-      et le nom de l'exploitant, puis pousser. Exigé pour les boutiques (Apple 1.2/1.5) et utile pour l'exercice des droits (LPRPDE/RGPD).
+- [x] **`src/config/contact.json`** (10 déc.) : `support@baobab-app.ca` (redirigée par Cloudflare vers la boîte du propriétaire) et nom de l'exploitant.
 - [ ] **`public/.well-known/assetlinks.json`** (Android) : contient `REMPLACER_PAR_LEMPREINTE_SHA256…` ; **`apple-app-site-association`** (iOS) :
       `REMPLACER_PAR_LE_TEAM_ID_APPLE`. Sans effet pour le site web ; à remplir avant les apps (§12). Les tests acceptent la marque ou la vraie valeur.
 - [ ] **`public/app-version.json`** : `latestVersion 1.1.0`, `minimumVersion 1.0.0`, `updateRequired false` (24 sept). Le site vérifie ce fichier toutes

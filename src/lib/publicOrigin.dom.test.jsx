@@ -9,8 +9,8 @@ beforeEach(() => { plat.native = false; });
 
 describe("publicOrigin / linkOrigin", () => {
   it("le domaine public par défaut est celui du site actuel, et l'hôte en est dérivé", () => {
-    expect(PUBLIC_WEB_ORIGIN).toBe("https://baobab-app-zeta.vercel.app");
-    expect(PUBLIC_WEB_HOST).toBe("baobab-app-zeta.vercel.app");
+    expect(PUBLIC_WEB_ORIGIN).toBe("https://www.baobab-app.ca");
+    expect(PUBLIC_WEB_HOST).toBe("www.baobab-app.ca");
   });
 
   it("web : window.location.origin (comportement inchangé)", () => {

@@ -21,7 +21,7 @@ beforeEach(() => {
 describe("web", () => {
   it("shareNative ne fait rien et ne charge pas le plugin", async () => {
     plat.native = false;
-    expect(await shareNative({ text: "x", url: "https://baobab-app-zeta.vercel.app/" })).toEqual({ ok: false, unsupported: true });
+    expect(await shareNative({ text: "x", url: "https://www.baobab-app.ca/" })).toEqual({ ok: false, unsupported: true });
     expect(plugin.loaded).toBe(0);
     expect(plugin.share).not.toHaveBeenCalled();
   });
@@ -29,10 +29,10 @@ describe("web", () => {
 
 describe("shareNative (natif)", () => {
   it("transmet titre, texte, lien public et titre de feuille", async () => {
-    const r = await shareNative({ title: "Baobab", text: "Rejoins-moi", url: "https://baobab-app-zeta.vercel.app/", dialogTitle: "Partager" });
+    const r = await shareNative({ title: "Baobab", text: "Rejoins-moi", url: "https://www.baobab-app.ca/", dialogTitle: "Partager" });
     expect(r).toEqual({ ok: true });
     expect(plugin.share).toHaveBeenCalledWith({
-      title: "Baobab", text: "Rejoins-moi", dialogTitle: "Partager", url: "https://baobab-app-zeta.vercel.app/",
+      title: "Baobab", text: "Rejoins-moi", dialogTitle: "Partager", url: "https://www.baobab-app.ca/",
     });
   });
 
@@ -86,7 +86,7 @@ describe("shareNative (natif)", () => {
 
 describe("publicShareUrl", () => {
   it("garde une URL publique, normalisée", () => {
-    expect(publicShareUrl("https://baobab-app-zeta.vercel.app/")).toBe("https://baobab-app-zeta.vercel.app/");
+    expect(publicShareUrl("https://www.baobab-app.ca/")).toBe("https://www.baobab-app.ca/");
   });
   it("refuse tout le reste", () => {
     expect(publicShareUrl(undefined)).toBeNull();

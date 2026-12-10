@@ -14,7 +14,7 @@ describe("DeleteAccountPage", () => {
   beforeEach(() => {
     link = document.createElement("link");
     link.setAttribute("rel", "canonical");
-    link.setAttribute("href", "https://baobab-app-zeta.vercel.app/");
+    link.setAttribute("href", "https://www.baobab-app.ca/");
     document.head.appendChild(link);
     window.history.pushState({}, "", "/suppression-compte");
   });
@@ -45,7 +45,7 @@ describe("DeleteAccountPage", () => {
 
   it("canonical propre à la page, nom exact de l'application, aucune adresse inventée", () => {
     render(<DeleteAccountPage navigate={() => {}} />);
-    expect(link.getAttribute("href")).toBe("https://baobab-app-zeta.vercel.app/suppression-compte");
+    expect(link.getAttribute("href")).toBe("https://www.baobab-app.ca/suppression-compte");
     expect(document.title).toBe("Baobab — Supprimer mon compte Baobab");
     // Aucune adresse e-mail codée en dur : seule celle de src/config/contact.json peut apparaître.
     const withoutConfigured = SUPPORT_EMAIL ? document.body.textContent.split(SUPPORT_EMAIL).join("") : document.body.textContent;
