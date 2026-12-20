@@ -656,8 +656,7 @@ Prérequis communs, **tous satisfaits d'après le bilan** (à confirmer lignes C
   utilisateur de l'application ne peut plus enregistrer une province, une ville, un pays, un nom, une date de naissance
   ou un choix incohérent, ni terminer une inscription incomplète. Seules les valeurs **modifiées** sont contrôlées : les
   comptes existants restent valides.
-- **Avant** : (1) l'application à jour est en ligne sur le site (sinon les anciens champs à texte libre reçoivent des
-  refus) ; (2) les applications natives déjà construites gardent l'ancien formulaire : les reconstruire d'abord.
+- **Avant** : (1) l'application à jour est en ligne sur le site (**fait le 20/12**, `b98dd4d`) ; (2) les applications natives déjà construites gardent l'ancien formulaire : les reconstruire d'abord.
 - **Risque** : *additif* (4 tables, 2 fonctions, 1 déclencheur).
 - **Exécuter** : dans l'ordre 47 puis 48. Le fichier 47 pèse environ 430 Ko : si l'éditeur SQL le refuse,
   `npx supabase db query --linked --file supabase-signup-validation-1-reference.sql`.
