@@ -16,7 +16,7 @@ export default function LocationRequiredGate({ onRetry, retrying, error, onSignO
         </div>
         <h1 className="text-lg font-black" style={{ color: "var(--bb-text)" }}>Localisation requise</h1>
         <p className="text-sm mt-3" style={{ color: "rgba(var(--bb-text-rgb),0.7)" }}>
-          L'accès au bêta privé de Baobab nécessite la localisation activée. Réactive-la dans les réglages de ton navigateur ou de ton appareil, puis réessaie.
+          Baobab a besoin de la localisation activée pour fonctionner. Réactive-la dans les réglages de ton navigateur ou de ton appareil, puis réessaie.
         </p>
         {error && (
           <p role="alert" className="text-sm mt-3 font-semibold" style={{ color: C.coralText }}>{error}</p>

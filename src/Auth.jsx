@@ -180,7 +180,7 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
         // localisation restait vide en base après vérification.
         const locResult = await getCurrentPositionSafe();
         if (!locResult.ok) {
-          setError("La localisation est obligatoire pour créer un compte sur Baobab (accès bêta privé). " + (locResult.message || ""));
+          setError("La localisation est obligatoire pour créer un compte sur Baobab. " + (locResult.message || ""));
           setLoading(false);
           return;
         }
@@ -261,6 +261,8 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
       if (resendError) throw resendError;
       setNotice("Un nouveau lien vient d'être envoyé.");
       setResendCooldown(RESEND_COOLDOWN_S);
+      // Depuis l'écran « lien expiré » : on passe à l'écran « Vérifie ton email » (lien ou code).
+      if (mode === "link-error") { setMode("check-email"); onDismissLinkError(); }
     } catch (err) {
       setError(traduireErreur(err));
     } finally {
@@ -526,8 +528,16 @@ export default function Auth({ justVerified = false, onAcknowledgeVerified = () 
                 </div>
               </div>
               <div className="flex flex-col gap-2.5">
-                <button onClick={() => switchMode("reset")} className="bb-tap py-3.5 rounded-2xl text-sm font-bold text-white" style={{ background: "var(--bb-leaf)" }}>
-                  Recevoir un nouveau lien
+                <label htmlFor="email-link" className="block text-xs font-semibold" style={{ color: C.sandDim }}>Adresse email de ton compte</label>
+                <input id="email-link" type="email" placeholder="Ton adresse email" value={email} onChange={(e) => setEmail(e.target.value)}
+                  required autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  className="bb-field rounded-2xl px-4 py-4 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hz-signal)]"
+                  style={{ background: "rgba(26,54,38,0.78)", border: "1px solid rgba(242,233,220,0.11)", color: C.sand }} />
+                <button onClick={handleResend} disabled={resendCooldown > 0 || resendLoading} className="bb-tap py-3.5 rounded-2xl text-sm font-bold text-white disabled:opacity-60" style={{ background: "var(--bb-leaf)" }}>
+                  {resendLoading ? "Envoi..." : resendCooldown > 0 ? `Renvoyer (${resendCooldown}s)` : "Renvoyer le lien de confirmation"}
+                </button>
+                <button onClick={() => switchMode("reset")} className="bb-tap py-3 rounded-2xl text-sm font-semibold" style={{ color: C.ochre, border: "1px solid rgba(242,163,58,0.3)" }}>
+                  J'ai oublié mon mot de passe
                 </button>
                 <button onClick={() => switchMode("signin")} className="bb-tap py-3 rounded-2xl text-sm font-semibold" style={{ color: C.sandDim }}>
                   Retour à la connexion

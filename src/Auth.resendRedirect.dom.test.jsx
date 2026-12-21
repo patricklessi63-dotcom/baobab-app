@@ -56,4 +56,21 @@ describe("Auth — renvoi de l'email/lien de confirmation", () => {
     expect(args.type).toBe("signup");
     expect(args.options?.emailRedirectTo).toBe(`${window.location.origin}/?verified=1`);
   });
+  it("un lien de confirmation expiré propose de renvoyer le lien de confirmation (pas seulement de réinitialiser le mot de passe)", async () => {
+    const user = userEvent.setup();
+    const onDismissLinkError = vi.fn();
+    render(<Auth initialMode="signin" authLinkError="otp_expired" onDismissLinkError={onDismissLinkError} />);
+
+    await user.type(await screen.findByLabelText("Adresse email de ton compte"), "Nouveau@Example.com");
+    await user.click(screen.getByRole("button", { name: "Renvoyer le lien de confirmation" }));
+
+    await waitFor(() => expect(resend).toHaveBeenCalledTimes(1));
+    const [args] = resend.mock.calls[0];
+    expect(args.type).toBe("signup");
+    expect(args.email).toBe("nouveau@example.com");
+    expect(args.options?.emailRedirectTo).toBe(`${window.location.origin}/?verified=1`);
+    // Puis l'écran « Vérifie ton email » (lien ou code) prend le relais.
+    expect(await screen.findByLabelText("Code de vérification")).toBeTruthy();
+    expect(onDismissLinkError).toHaveBeenCalled();
+  });
 });

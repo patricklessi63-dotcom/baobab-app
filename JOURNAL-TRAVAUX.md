@@ -10,6 +10,16 @@ améliorer, tester et déployer sans validation individuelle pour les opération
 Restent soumis à son accord explicite : opérations financières, achats, abonnements payants, changements de
 propriété, suppressions définitives de données, autorisations sensibles.
 
+## 21 décembre — audit du parcours d'inscription (session « Claude », demande du propriétaire)
+
+- **Lu, sans rien modifier en production** : 7 comptes (6 confirmés, 1 jamais confirmé depuis le 22 août, sans accord aux conditions), aucune inscription depuis le 4 novembre ;
+  3 déclencheurs sur `auth.users` (`sync_profile_verification`, deux `moderation_block_banned_signup`), tous actifs. Journal d'authentification de la base vide (les journaux Auth ne sont pas lisibles d'ici).
+- **Code vérifié** : lien de confirmation en flux implicite (fonctionne depuis un autre appareil), `emailRedirectTo` identique à l'inscription et au renvoi, adresse en minuscules, double envoi bloqué,
+  adresse déjà inscrite sans fuite d'information, code à usage unique accepté, compte à rebours de renvoi.
+- **Corrigé** : (1) l'écran « Lien expiré » ne proposait que la réinitialisation du mot de passe : il propose maintenant de **renvoyer le lien de confirmation** (champ adresse + bouton) puis ouvre « Vérifie ton email » ;
+  (2) deux textes visibles parlaient encore de « bêta privé » (message de localisation à l'inscription, écran de localisation requise). Nouveau test ; 367 fichiers / 3116 tests verts, lint 0 erreur, build OK.
+- **Non vérifiable d'ici (réglages Supabase, tableau de bord)** : modèle d'e-mail contenant le code `{{ .Token }}`, durée de validité des liens, limites d'envoi, adresse d'expédition Resend / DNS (SPF, DKIM). À contrôler par le propriétaire.
+
 ## 10 décembre — domaine officiel et contact (accord du propriétaire, session « friendly-gould »)
 
 - DNS `baobab-app.ca` créé chez Cloudflare ; `www` en 200, apex en 308 ; Vercel « Valid Configuration ».
