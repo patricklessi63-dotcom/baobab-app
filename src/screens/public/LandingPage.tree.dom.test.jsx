@@ -75,7 +75,7 @@ describe("LandingPage Horizon : arbre réel", () => {
     await waitFor(() => expect(canvas(container)).toBeInTheDocument());
     expect(container.querySelector(".hz-stage svg[role='img']")).not.toBeInTheDocument();
     expect(canvas(container)).toHaveAttribute("aria-label", expect.stringMatching(/baobab.*points lumineux/i));
-    expect(rafSpy).toHaveBeenCalled();
+    await waitFor(() => expect(rafSpy).toHaveBeenCalled()); // l'animation démarre un instant après le canvas (effet) : sous charge, le test passait avant
     expect(frames.size).toBe(1);
   });
 
@@ -83,7 +83,7 @@ describe("LandingPage Horizon : arbre réel", () => {
     const user = userEvent.setup();
     const { container } = render(<LandingPage {...props()} />);
     await waitFor(() => expect(canvas(container)).toBeInTheDocument());
-    expect(frames.size).toBe(1);
+    await waitFor(() => expect(frames.size).toBe(1));
 
     await user.click(screen.getByRole("switch", { name: "Réduire les animations" }));
     expect(frames.size).toBe(0);
@@ -111,7 +111,7 @@ describe("LandingPage Horizon : arbre réel", () => {
   it("démonter la page ne laisse aucune image en attente", async () => {
     const { container, unmount } = render(<LandingPage {...props()} />);
     await waitFor(() => expect(canvas(container)).toBeInTheDocument());
-    expect(frames.size).toBe(1);
+    await waitFor(() => expect(frames.size).toBe(1));
     unmount();
     expect(frames.size).toBe(0);
   });
