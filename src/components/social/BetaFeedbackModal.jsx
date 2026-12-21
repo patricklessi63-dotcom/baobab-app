@@ -94,14 +94,14 @@ export default function BetaFeedbackModal({ open, onClose, currentUser, screen }
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Envoyer un retour beta"
+      aria-label="Envoyer un retour"
     >
       <div ref={panelRef} tabIndex={-1} className={`${card} p-6 max-w-sm w-full`} onClick={(e) => e.stopPropagation()}>
         {!submitted ? (
           <>
             <h2 className="text-lg font-black" style={{ color: primary }}>Un souci, une idée ?</h2>
             <p className="text-sm mt-1 mb-3" style={{ color: muted }}>
-              Baobab est en beta privée — ton retour va directement à l'équipe.
+              Ton retour va directement à l'équipe de Baobab.
             </p>
             {error && <p role="alert" className="text-sm mb-2" style={{ color: coralText }}>{error}</p>}
             <div className="flex gap-2 mb-3" role="radiogroup" aria-label="Type de retour">
